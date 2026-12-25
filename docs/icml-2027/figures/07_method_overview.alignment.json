@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "applicable": true,
+  "auditable": true,
+  "verdict": "PASS",
+  "backend": "python-matplotlib",
+  "summary": {
+    "fail": 0,
+    "warn": 0,
+    "comparisons": 1,
+    "exemptions": 1
+  },
+  "tolerances": {
+    "alignment_pt": 1.5,
+    "gutter_pt": 1.5
+  },
+  "layout": {
+    "schema_version": 1,
+    "backend": "python-matplotlib",
+    "figure": {
+      "width_pt": 486.0,
+      "height_pt": 241.92
+    },
+    "panels": [
+      {
+        "id": "a",
+        "bbox_pt": [
+          5.832,
+          2.9030400000000025,
+          139.2157068894219,
+          239.01695999999998
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 0,
+        "col_stop": 1,
+        "panel_label": "a",
+        "panel_label_anchor_pt": [
+          10.500429741129766,
+          224.85012479999997
+        ]
+      },
+      {
+        "id": "b",
+        "bbox_pt": [
+          154.73137044082378,
+          2.9030400000000025,
+          331.2686295591763,
+          239.01695999999998
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 1,
+        "col_stop": 2,
+        "panel_label": "b",
+        "panel_label_anchor_pt": [
+          160.9101745099661,
+          224.85012479999997
+        ]
+      },
+      {
+        "id": "c",
+        "bbox_pt": [
+          346.7842931105782,
+          2.9030400000000025,
+          480.16800000000006,
+          239.01695999999998
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 2,
+        "col_stop": 3,
+        "panel_label": "c",
+        "panel_label_anchor_pt": [
+          351.4527228517079,
+          224.85012479999997
+        ]
+      }
+    ],
+    "row_groups": [
+      {
+        "id": "inferred-row-1",
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "column_groups": [],
+    "boundary_groups": [],
+    "exemptions": [
+      {
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ],
+        "checks": [
+          "panel-width"
+        ],
+        "reason": "The central decision loop has additional width for action labels and costs."
+      }
+    ]
+  },
+  "findings": []
+}

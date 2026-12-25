@@ -9,9 +9,11 @@ import {
   extractSafetySignals,
   extractTimeWindow,
   extractTurbineId,
+  extractTurbineModels,
   extractWindFarmId,
 } from './fault-query-rewriter.mjs'
 import { normalizeTerms } from './term-map.mjs'
+import { buildQueryRewriteAudit } from './query-rewrite-audit.mjs'
 
 export function buildWindOpsCase(query, context = {}) {
   const text = String(query || '')
@@ -23,26 +25,30 @@ export function buildWindOpsCase(query, context = {}) {
   const turbineId = extractTurbineId(text)
   const faultCode = extractFaultCode(text)
   const windFarmId = extractWindFarmId(text) || context.windFarmId || ''
+  const models = [
+    ...(Array.isArray(context.models) ? context.models : []),
+    ...extractTurbineModels(text),
+  ].map(item => String(item || '').trim()).filter(Boolean)
   const timeWindow = extractTimeWindow(text)
   const operatingSignals = extractOperatingSignals(text)
   const safetySignals = extractSafetySignals(text)
   const missing = []
   if (!turbineId) missing.push('风机ID')
-  if (!windFarmId && !context.windFarmName) missing.push('风场/机型')
+  if (!windFarmId && !context.windFarmName && !models.length) missing.push('风场/机型')
   if (!matchedSystem) missing.push('系统/部件')
   if (!faultCode && !hasSymptomSignal(text)) missing.push('故障码或明确现象')
   if (timeWindow === '待补充') missing.push('运行时间窗')
   if (!operatingSignals.length) missing.push('运行状态/CMS或SCADA趋势')
   if (!safetySignals.length && containsHighRiskAction(text)) missing.push('安全前置条件')
 
-  return {
+  const faultCase = {
     id: faultCode
       ? `case:${faultCode}`
       : `case:${slugify([turbineId, matchedSystem?.system, matchedSystem?.component].filter(Boolean).join('-') || 'unclassified')}`,
     turbineId: turbineId || '待补充',
     windFarmId: windFarmId || '待补充',
     windFarmName: context.windFarmName || '',
-    models: Array.isArray(context.models) ? context.models : [],
+    models: [...new Set(models)],
     system: matchedSystem?.system || '待识别',
     component: matchedSystem?.component || '待识别',
     terms: normalized.terms,
@@ -55,6 +61,7 @@ export function buildWindOpsCase(query, context = {}) {
     confidence: computeCaseConfidence({
       turbineId,
       windFarmId,
+      models,
       matchedSystem,
       faultCode,
       timeWindow,
@@ -63,12 +70,16 @@ export function buildWindOpsCase(query, context = {}) {
       text,
     }),
   }
+  return {
+    ...faultCase,
+    queryRewrite: buildQueryRewriteAudit(text, context, faultCase),
+  }
 }
 
-function computeCaseConfidence({ turbineId, windFarmId, matchedSystem, faultCode, timeWindow, operatingSignals, safetySignals, text }) {
+function computeCaseConfidence({ turbineId, windFarmId, models, matchedSystem, faultCode, timeWindow, operatingSignals, safetySignals, text }) {
   let score = 0.15
   if (turbineId) score += 0.15
-  if (windFarmId) score += 0.1
+  if (windFarmId || models?.length) score += 0.1
   if (matchedSystem) score += 0.18
   if (faultCode) score += 0.2
   if (timeWindow && timeWindow !== '待补充') score += 0.1

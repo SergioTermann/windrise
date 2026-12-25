@@ -1248,6 +1248,14 @@
                         <span class="desc">Reasoning capabilities and coverage</span>
                     </div>
                 </div>
+
+                <a class="nav-item" href="/agentic-rl" style="text-decoration:none">
+                    <span class="material-symbols-outlined icon" aria-hidden="true">alt_route</span>
+                    <span class="text">
+                        <span class="title">诊断回放实验</span>
+                        <span class="desc">回答 Agent 的现场追问</span>
+                    </span>
+                </a>
             </div>
         </aside>
 
@@ -3476,6 +3484,17 @@
             return 'cause';
         }
 
+        function detectReasoningIntentForTurn(message, evidenceContext = '') {
+            const text = String(message || '');
+            const context = String(evidenceContext || '');
+            if (/(预防|复发|防止|避免|季度定维|图纸更新)/.test(text)) return 'prevention';
+            if (/(下一步|只需|只测|只验证|只检查|观察什么|排查|定位|检查哪个|验证哪个|仍然|依旧|调换|清洗后|拆下|复测)/.test(text)) return 'diagnosis';
+            if (/(11\s*s|11秒|153\s*bar|无新增告警|恢复正常|根因|堵塞|厂家咨询|厂家确认|孔洞)/i.test(text)) return 'evidence';
+            if (/(临时|永久|措施|处理|修复|更换|解决|清理)/.test(text)) return 'action';
+            if (context && extractRuntimeEvidenceNodes(context).length >= 3) return 'evidence';
+            return detectReasoningIntent(text);
+        }
+
         function shouldUseReasoningChain(message) {
             const text = String(message || '').trim();
             if (!text) return false;
@@ -3622,15 +3641,76 @@
                 }
             }
 
-            const steps = result.slice(0, 40);
+            const steps = prioritizeReasoningStepsForTurn(
+                result,
+                graph.runtimeEvidence || [],
+                intent,
+                message,
+            );
+            const assessment = assessReasoningObjectivity(seed, steps, graph.runtimeEvidence || []);
             return {
                 seed,
                 intent,
                 steps,
                 graph,
                 runtimeEvidence: graph.runtimeEvidence || [],
-                assessment: assessReasoningObjectivity(seed, steps, graph.runtimeEvidence || []),
+                assessment,
             };
+        }
+
+        function prioritizeReasoningStepsForTurn(steps, runtimeEvidence, intent, message) {
+            const latestEvidence = latestRuntimeEvidenceNodes(runtimeEvidence);
+            const latestIds = new Set(latestEvidence.map(item => item.id));
+            const text = String(message || '');
+            const seen = new Set();
+            const picked = [];
+            const add = step => {
+                if (!step?.from || !step?.to || !step?.edge) return;
+                const key = `${step.stage}|${step.edge.source}|${step.edge.type}|${step.edge.target}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                picked.push(step);
+            };
+            const includesLatestEvidence = step => latestIds.has(step.from.id) || latestIds.has(step.to.id);
+            const isRuntimeStep = step => !!step.edge.runtime;
+            const isDiagnosticStep = step => ['HAS_DIAGNOSTIC_STEP', 'VERIFIED_BY_TEST', 'HAS_OBSERVABLE', 'RESOLVED_BY_COUNTERFACTUAL_TEST', 'HAS_DECISION_RULE'].includes(step.edge.type);
+            const isActionStep = step => ['MITIGATED_BY', 'TEMPORARILY_MITIGATED_BY', 'VERIFIED_BY', 'PREVENTED_BY', 'PREVENTS', 'CONTROLLED_BY_BARRIER'].includes(step.edge.type);
+            const isPrincipleStep = step => ['PRINCIPLE', 'INVOLVES_COMPONENT', 'EXPLAINED_BY_ARCHETYPE'].includes(step.edge.type);
+
+            steps.filter(isPrincipleStep).slice(0, 3).forEach(add);
+            steps.filter(includesLatestEvidence).forEach(add);
+            steps.filter(isRuntimeStep).forEach(add);
+            if (/(下一步|只需|只测|只验证|只检查|观察|排查|检查|验证)/.test(text) || intent === 'diagnosis') {
+                steps.filter(isDiagnosticStep).slice(0, 10).forEach(add);
+            }
+            if (/(临时|永久|措施|处理|修复|更换|解决|预防)/.test(text) || ['action', 'prevention'].includes(intent)) {
+                steps.filter(isActionStep).slice(0, 10).forEach(add);
+            }
+            steps.forEach(add);
+            return picked.slice(0, 28);
+        }
+
+        function latestRuntimeEvidenceNodes(runtimeEvidence) {
+            const items = runtimeEvidence || [];
+            let maxTurn = 0;
+            for (const item of items) {
+                const turns = [...String(item.source || '').matchAll(/第(\d+)轮/g)].map(match => Number(match[1]));
+                for (const turn of turns) if (turn > maxTurn) maxTurn = turn;
+            }
+            if (maxTurn > 0) {
+                const latest = items.filter(item => String(item.source || '').includes(`第${maxTurn}轮`));
+                if (latest.length) return latest;
+            }
+            return items.slice(-4);
+        }
+
+        function latestReasoningTurnLabel(runtimeEvidence) {
+            let maxTurn = 0;
+            for (const item of runtimeEvidence || []) {
+                const turns = [...String(item.source || '').matchAll(/第(\d+)轮/g)].map(match => Number(match[1]));
+                for (const turn of turns) if (turn > maxTurn) maxTurn = turn;
+            }
+            return maxTurn ? `第${maxTurn}轮证据` : '';
         }
 
         function assessReasoningObjectivity(seed, steps, runtimeEvidence) {
@@ -4121,11 +4201,9 @@
                 return fallbackGraph;
             }
 
-            // 统一用聚焦的“处置视图”构建推理图谱：只亮该案例的处置/验证路径，
-            // 避免“原因链”视图沿根因推导/失效模式把整列相邻故障案例一起点亮（会穿帮）。
-            const intent = 'action';
             const seed = inferReasoningCaseForMessage(message);
             const evidenceContext = rememberReasoningEvidence(seed.id, message);
+            const intent = detectReasoningIntentForTurn(message, evidenceContext);
 
             let graph = null;
             try {
@@ -4170,9 +4248,9 @@
             panel.innerHTML = `
                 <div class="reasoning-card">
                     <div class="reasoning-card-header">
-                        <div class="reasoning-card-title">推理图谱 · ${escapeHtml(graph.seed.label)} · ${escapeHtml(intentToLabel(graph.intent))}</div>
+                        <div class="reasoning-card-title">推理图谱 · ${escapeHtml(graph.seed.label)} · ${escapeHtml(intentToLabel(graph.intent))}${latestReasoningTurnLabel(graph.runtimeEvidence) ? ` · ${escapeHtml(latestReasoningTurnLabel(graph.runtimeEvidence))}` : ''}</div>
                         <div class="reasoning-card-meta">
-                            <div class="reasoning-card-status" id="reasoningCardStatus" style="display:none">准备中</div>
+                            <div class="reasoning-card-status" id="reasoningCardStatus">本轮证据 ${latestRuntimeEvidenceNodes(graph.runtimeEvidence || []).length} / 累计 ${graph.runtimeEvidence?.length || 0}</div>
                             <div class="reasoning-card-actions" aria-label="导图工具">
                                 <button type="button" class="reasoning-icon-button" title="导出导图图片" onclick="downloadReasoningGraph(this)">
                                     <span class="material-symbols-outlined">download</span>
@@ -4186,7 +4264,7 @@
                     <div class="reasoning-card-body">
                         <div class="reasoning-network-row">
                             <div class="reasoning-network" id="reasoningNetwork"></div>
-                            <div class="reasoning-live-action" id="reasoningLiveAction" style="display:none">
+                            <div class="reasoning-live-action" id="reasoningLiveAction">
                                 <div>
                                     <div class="reasoning-live-action-label">现场动作</div>
                                     <div class="reasoning-live-action-text">等待导图开始定位。</div>
@@ -4196,7 +4274,7 @@
                         </div>
                         <div class="reasoning-legend" id="reasoningLegend"></div>
                         <div class="reasoning-flow" id="reasoningFlow" style="display:none"></div>
-                        <div class="reasoning-dynamic-result" id="reasoningDynamicResult" style="display:none"></div>
+                        <div class="reasoning-dynamic-result" id="reasoningDynamicResult"></div>
                         <div class="reasoning-steps" id="reasoningSteps" style="display:none"></div>
                     </div>
                 </div>
@@ -4366,6 +4444,8 @@
             const liveActionEl = scope.querySelector('#reasoningLiveAction');
             if (!networkEl || !flowEl || !stepsEl || !statusEl) return Promise.resolve();
 
+            if (liveActionEl) liveActionEl.style.display = 'flex';
+            if (resultEl) resultEl.style.display = 'grid';
             renderReasoningNetwork(graph, networkEl, -1);
             if (legendEl) renderReasoningLegend(legendEl);
             flowEl.innerHTML = '';

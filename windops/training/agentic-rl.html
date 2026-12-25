@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>同码异义诊断实验 · Windrise</title>
+  <style>
+    :root { color-scheme: light; font-family: "Inter", "Microsoft YaHei", system-ui, sans-serif; color: #172b3c; background: #edf3f4; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(1024px, 100% - 36px); margin: 32px auto 56px; }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    h1 { font-size: clamp(1.55rem, 4vw, 2.35rem); line-height: 1.18; margin: 0 0 8px; }
+    h2 { font-size: 1.1rem; margin: 0 0 14px; }
+    p { line-height: 1.55; margin: 4px 0; }
+    a { color: #096557; }
+    header a { white-space: nowrap; }
+    .muted { color: #4b6472; font-size: .9rem; }
+    .panel { background: #fff; border: 1px solid #cddbdd; border-radius: 14px; padding: 20px; min-width: 0; }
+    form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+    label { display: grid; gap: 6px; font-size: .88rem; font-weight: 650; }
+    button, select { min-height: 42px; border: 1px solid #97adb0; border-radius: 8px; padding: 8px 12px; font: inherit; color: inherit; background: #fff; }
+    button { cursor: pointer; }
+    button:hover:not(:disabled) { border-color: #07594c; background: #e8f4f0; }
+    button:disabled, select:disabled { opacity: .65; cursor: default; }
+    button.primary { background: #096557; color: white; border-color: #096557; font-weight: 700; }
+    button.primary:hover:not(:disabled) { background: #074c42; }
+    :focus-visible { outline: 3px solid #147eaa; outline-offset: 3px; }
+    .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+    .actor { background: #f4faf8; border-color: #bed8d2; }
+    .choices { display: grid; gap: 8px; margin-top: 12px; }
+    .choices button { text-align: left; overflow-wrap: anywhere; }
+    #context { padding-bottom: 12px; border-bottom: 1px solid #dce7e9; }
+    ol { padding-left: 24px; margin: 12px 0 0; }
+    li { padding: 5px 0 11px 2px; overflow-wrap: anywhere; }
+    li::marker { color: #087567; font-weight: 700; }
+    .source { font-size: .83rem; overflow-wrap: anywhere; }
+    #error { color: #942920; padding-top: 8px; }
+    #error:empty { display: none; }
+    @media (max-width: 650px) {
+      header { align-items: start; }
+      form, .layout { grid-template-columns: 1fr; }
+      .actor { grid-row: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>同码异义诊断实验</h1>
+        <p class="muted">用目录证据和模拟告警回放。你来回答 Agent 的现场追问。</p>
+      </div>
+      <a href="/" target="_top">返回 Windrise</a>
+    </header>
+    <section class="panel" aria-label="回放设置">
+      <form id="settings">
+        <label>案例<select id="case" disabled></select></label>
+        <label>策略<select id="mode" disabled></select></label>
+        <label>最多追问<select id="budget" disabled></select></label>
+        <button class="primary" id="start" disabled>开始回放</button>
+      </form>
+      <p id="error" role="alert"></p>
+    </section>
+    <div class="layout">
+      <section class="panel">
+        <h2>诊断轨迹</h2>
+        <p class="muted" id="context">请选择一个案例开始。</p>
+        <ol id="trace"></ol>
+      </section>
+      <section class="panel actor" aria-live="polite">
+        <h2 id="turn-title">你的现场答复</h2>
+        <p id="turn" tabindex="-1">Agent 暂未发起追问。</p>
+        <div class="choices" id="choices"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    const byId = id => document.getElementById(id)
+    const [caseSelect, modeSelect, budgetSelect, start, error, context, trace, turn, choices, turnTitle] =
+      ['case', 'mode', 'budget', 'start', 'error', 'context', 'trace', 'turn', 'choices', 'turn-title'].map(byId)
+    const fields = { model: '机型', brand: '厂家', site: '风场' }
+    const labels = {
+      ask_scope: '追问机型、厂家或风场', ask_model: '追问机型', ask_brand: '追问厂家', ask_site: '追问风场',
+      lookup_manual: '查询故障码手册', lookup_alarm: '查询告警快照', diagnose: '给出故障码解释', abstain: '证据不足，转人工',
+    }
+    const questions = {
+      ask_scope: '能确认机型、厂家或风场中的哪一项？',
+      ask_model: '这台风机是什么机型？',
+      ask_brand: '这台风机是哪家厂商的？',
+      ask_site: '这台风机位于哪个风场？',
+    }
+    const outcomes = { correct: '解释与案例一致，且引用适用', wrong: '解释或引用范围与案例不符', abstain: '已转人工复核' }
+    let run
+    let busy = false
+
+    function scopeText(scope) {
+      return Object.entries(scope).map(([field, value]) => `${fields[field]} ${value}`).join(' · ')
+    }
+
+    function paragraph(text, className) {
+      const element = document.createElement('p')
+      element.textContent = text
+      if (className) element.className = className
+      return element
+    }
+
+    function render(data) {
+      const initialScope = scopeText(data.initial.scope)
+      context.textContent = `故障码 ${data.initial.code} · ${initialScope || '初始未提供设备范围'} · 只读诊断`
+      trace.replaceChildren(...data.trace.map(({ action, observation, reward }) => {
+        const item = document.createElement('li')
+        const title = document.createElement('strong')
+        title.textContent = labels[action]
+        item.append(title)
+        let detail
+        if (action === 'lookup_manual') detail = `获得 ${observation.rows} 条目录证据。`
+        if (action === 'lookup_alarm') detail = scopeText(observation.scope) || '快照没有可用的设备范围。'
+        if (action.startsWith('ask_')) detail = observation.unavailable ? '现场暂时无法确认。' : `${fields[observation.field]} ${observation.value}`
+        if (detail) item.append(paragraph(detail))
+        item.append(paragraph(`本步奖励 ${reward > 0 ? '+' : ''}${reward.toFixed(2)}`, 'muted'))
+        return item
+      }))
+      choices.replaceChildren()
+      if (data.pending) {
+        turnTitle.textContent = `第 ${data.pending.step} 步 · 现场答复`
+        turn.textContent = questions[data.pending.action]
+        for (const { field, value } of data.pending.choices) addReply(field, `提供${fields[field]} · ${value}`)
+        addReply('unknown', '暂时无法确认')
+      } else {
+        turnTitle.textContent = '回放结果'
+        const result = data.result
+        turn.textContent = outcomes[result.outcome]
+        if (result.answer) {
+          choices.append(paragraph(result.answer.name))
+          choices.append(paragraph(scopeText(Object.fromEntries(Object.keys(fields).filter(field => result.answer[field]).map(field => [field, result.answer[field]]))), 'muted'))
+          choices.append(paragraph(`手册来源 ${result.answer.source}`, 'source'))
+        }
+        choices.append(paragraph(`追问 ${result.clarifications} 次 · 工具 ${result.toolCalls} 次 · 成本 ${result.cost.toFixed(2)}`, 'muted'))
+      }
+    }
+
+    function addReply(field, label) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = label
+      button.addEventListener('click', () => advance({ ...run, replies: [...run.replies, field] }))
+      choices.append(button)
+    }
+
+    async function advance(nextRun) {
+      if (busy) return
+      busy = true
+      const controls = [caseSelect, modeSelect, budgetSelect, start, ...choices.querySelectorAll('button')]
+      controls.forEach(element => { element.disabled = true })
+      error.textContent = ''
+      try {
+        const response = await fetch('/api/agentic-rl', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextRun),
+        })
+        if (!response.ok) throw new Error(await response.text())
+        run = nextRun
+        render(await response.json())
+        turn.focus()
+      } catch (failure) {
+        error.textContent = failure.message
+      } finally {
+        controls.forEach(element => { element.disabled = false })
+        busy = false
+      }
+    }
+
+    byId('settings').addEventListener('submit', event => {
+      event.preventDefault()
+      advance({ caseId: caseSelect.value, mode: modeSelect.value, budget: Number(budgetSelect.value), replies: [] })
+    })
+
+    try {
+      const response = await fetch('/api/agentic-rl')
+      if (!response.ok) throw new Error(await response.text())
+      const options = await response.json()
+      for (const item of options.cases) caseSelect.add(new Option(`${item.code} · ${item.label}`, item.id))
+      if (options.learnedAvailable) modeSelect.add(new Option('Agentic RL', 'learned'))
+      modeSelect.add(new Option('AEG 规则', 'aeg'))
+      for (const budget of options.budgets) budgetSelect.add(new Option(`${budget} 次`, budget, budget === 2, budget === 2))
+      ;[caseSelect, modeSelect, budgetSelect, start].forEach(element => { element.disabled = !options.cases.length })
+      if (!options.cases.length) error.textContent = '故障码目录缺少可用的同码异义案例。'
+      else if (!options.learnedAvailable) error.textContent = '可先体验 AEG。运行 npm run training:agentic-rl 后刷新，即可选择 Agentic RL。'
+    } catch (failure) {
+      error.textContent = failure.message
+    }
+  </script>
+</body>
+</html>

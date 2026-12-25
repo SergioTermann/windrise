@@ -1,0 +1,493 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[nohyperref]{icml2027}
+
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+
+\icmltitlerunning{Cost-Sensitive Disambiguation of Wind Turbine Fault Codes}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Cost-Sensitive Disambiguation of Wind Turbine Fault Codes}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author(s)}{anonymous}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anonymous}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author}{anon.email@domain.com}
+  \icmlkeywords{active learning, cost-sensitive classification, sequential decision making, technical documentation}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Wind turbine fault codes often map to different manuals across equipment models, requiring assistants to balance clarification costs against explanation accuracy. We present a systematic comparison of learned and rule-based policies for this sequential disambiguation task using catalog-backed replay with simulated observations. On 4,446 test scenarios from 909 deduplicated codes, Q-learning with catalog-derived features achieved 1.39\% error rate at one clarification, compared to 4.16\% for entropy-based gating and 0.16\% for one-step value-of-information (VOI). Adding citation-match indicators reduced Q errors to 0.16\%, matching VOI's accuracy while differing in deferral rates (35--36\% vs. 35\%). Ablation analysis reveals that information-gain features are critical under interaction budgets, but their contribution varies non-monotonically across clarification limits. Under simulated observation perturbations, the augmented Q-learning policy maintains robustness comparable to VOI. This work demonstrates how citation applicability constraints alter acquisition behavior even when fault names are unambiguous, and provides reproducible benchmarks for cost-sensitive disambiguation in structured technical domains.
+\end{abstract}
+
+\section{Introduction}
+
+During wind turbine fault triage, a reported code may be available before the manufacturer, model, or wind farm has been confirmed. The same code can denote different conditions across equipment, and a plausible explanation may cite documentation for the wrong model. Even when two reference entries use the same fault name, the corresponding manuals may cover different equipment. Each follow-up question or lookup adds work and may return little information. An assistant must therefore decide which source to consult and when the available evidence warrants an explanation.
+
+Active feature acquisition studies which observations to obtain before prediction under acquisition costs. Existing methods include reinforcement learning with costly features, joint acquisition and classification, and acquisition guided by conditional models \citep{janisch2019,shim2018,li2021}. Planning under partial observability provides a framework for selecting actions from incomplete evidence, and adaptive submodularity identifies conditions under which greedy acquisition can be effective \citep{kaelbling1998,golovin2011}. Selective prediction evaluates the trade-off between error and coverage when a predictor can reject an example \citep{geifman2019}. Sequential questioning has also been studied in task-oriented diagnosis, diagnostic benchmarks, and ambiguity-aware question answering \citep{wei2018,tchango2022,clarification2023}. In wind energy, the CARE benchmark supplies labeled time series for early fault detection \citep{guck2024}. Fault-code interpretation instead starts with a reported code and evaluates whether the cited reference applies to the equipment.
+
+Prior work on ambiguity-aware systems typically focuses on identifying when to request clarification based on prediction uncertainty, but does not explicitly model the applicability of reference documentation to specific equipment variants. Selective acquisition in diagnostic contexts often assumes a static knowledge base, whereas industrial manuals are scoped to particular models and manufacturers. This work differs by jointly optimizing fault-name prediction and citation applicability under interaction budgets, using a catalog structure that mirrors real maintenance documentation systems.
+
+We formulate fault-code interpretation as a finite-horizon sequential decision problem with clarification, lookup, and stopping actions. All policies receive observations through a shared replay interface and use the same catalog-driven terminal explanation procedure. We compare Q-learning with catalog-derived features against entropy-based gating, information-gain ranking, and one-step value-of-information (VOI) planning. The comparison isolates the effect of feature engineering and multi-step planning on error-cost-deferral trade-offs.
+
+\textbf{Contributions.} (1)~A reproducible benchmark for cost-sensitive fault-code disambiguation with citation constraints, using catalog-backed replay and simulated observation profiles. (2)~Empirical characterization of how catalog-derived features (label confidence, information gain, citation-match indicators) affect policy behavior across interaction budgets and observation availability conditions. (3)~Ablation analysis showing non-monotonic feature contributions and sensitivity to observation model perturbations, with open-source implementation for replication.
+
+\section{Method}
+
+\subsection{Overview}
+
+A replay episode begins with a fault code and any initially available equipment scope. At each step, an action policy can request scope, consult a manual, query a read-only alarm snapshot, issue an explanation, or defer. Each reply or snapshot may reveal a scope field that narrows the catalog entries applicable to the code. A terminal action ends the episode.
+
+The environment governs what each action reveals and which actions remain available. The learned policy ranks those actions using observations collected so far. The same explanation mechanism is used for all policies so that the comparison isolates differences in information acquisition and stopping.
+
+\subsection{Replay and scoring}
+\label{sec:replay}
+
+Clarifications request a particular missing field or any available missing field. The manual and alarm tools may each be called once per episode. Each episode is limited to five actions including the terminal decision. An explanation selects the most frequent remaining catalog label and cites a retrieved entry for that label. The explanation is scored as correct when the name, manufacturer, and model match the target. When the target has no model, the wind farm is checked in its place. An incorrect name or an inapplicable reference counts as an error.
+
+The undiscounted episode return is the terminal utility less cumulative acquisition costs. Correct, incorrect, and deferred decisions are assigned utilities of $1$, $-2$, and $-0.3$, respectively. A clarification, manual lookup, and alarm lookup cost $0.12$, $0.04$, and $0.09$, respectively. These weights define an experimental preference where an incorrect explanation is penalized three times as heavily as a correct one is rewarded, a deferral costs 30\% of a correct answer's value, and the most expensive action (clarification) costs 12\% of the reward. Different operational contexts—such as safety-critical systems where incorrect advice carries higher risk, or high-throughput environments where interaction time dominates—would require different weight assignments.
+
+
+\subsection{Catalog evidence and admissible actions}
+
+Let $c$ be the reported code and let $z$ contain the scope fields observed so far. The eligible reference set $D(c,z)$ consists of the catalog entries for $c$ that agree with every field in $z$. Let $p_y(c,z)$ be the fraction of $D(c,z)$ with fault name $y$. The label confidence is $\max_y p_y(c,z)$ and the Shannon entropy \citep{shannon1948} is
+\begin{equation}
+  H(c,z)=-\sum_{y:p_y>0}p_y(c,z)\log_2 p_y(c,z).
+  \label{eq:entropy}
+\end{equation}
+These quantities describe the distribution of recorded meanings in the catalog. The fractions $p_y(c,z)$ reflect the catalog's coverage of equipment models, not the prevalence of failure modes in the field. A high confidence $\max_y p_y(c,z)$ does not guarantee that the selected citation's model scope matches the target turbine.
+
+When the manual is queried, the current $D(c,z)$ is returned. Later scope observations can narrow the set. To explain a code, the procedure first chooses a modal label from $D(c,z)$, using locale-based ordering to break ties, then selects the first matching catalog entry. The explanation action is available only if that entry was retrieved. For example, a matching name with a citation for a different model still fails the applicability criterion. When no eligible entry remains, the explanation action is unavailable.
+
+The observation includes the fields the agent has obtained, whether an alarm lookup remains available, whether a manual lookup has already been made, and the remaining interaction budget. A question about a particular field is available only if that field is unknown and the question has yet to be asked. A general scope question can return one missing field in model, manufacturer, and wind-farm priority order. If a source has no relevant information, the agent can reconsider the next action with a reduced budget. The last action is reserved for an explanation or deferral.
+
+\subsection{Temporal-difference update}
+
+The action value is estimated with Q-learning \citep{watkins1992} using a linear model, $Q_w(s,a)=w^\top\phi(s,a)$, where $\phi(s,a)$ is a sparse indicator vector for action $a$ and the observed state summary $s$. Exploration uses an epsilon-greedy policy.
+
+Let $r_t$ be the reward after action $a_t$ and let $\mathcal A(s)$ be the admissible action set. For a nonterminal transition, the target is
+\begin{equation}
+  u_t=r_t+\max_{a\in\mathcal A(s_{t+1})}Q_w(s_{t+1},a).
+\end{equation}
+For a terminal transition, $u_t=r_t$. The implementation applies the update
+\begin{equation}
+  w\leftarrow w + \frac{\alpha\,[u_t-Q_w(s_t,a_t)]}
+  {\|\phi(s_t,a_t)\|_0}\,\phi(s_t,a_t).
+\end{equation}
+The denominator counts active indicators. The features include bins for the most frequent catalog label's probability and the anticipated information gain of a field. Interaction terms allow scores to vary with combinations such as confidence and alarm availability. The policy learns scores for acquisition and stopping actions from the same reward. The terminal label and citation are produced by the catalog procedure above.
+
+\subsection{Adaptive acquisition rules}
+
+The information-gain and VOI comparators use the same action set and terminal explanation procedure. For each admissible question or alarm lookup $a$, possible scope updates $z'$ are enumerated from the eligible catalog rows and the observation profiles. Let $P(z'\mid s,a)$ denote the resulting frequency-based probability. The profile frequencies are computed from training episodes with matching initial alarm availability and presence of initial scope. An uninformative outcome leaves the scope unchanged. The acquisition score is
+\begin{equation}
+  \frac{\sum_{z'}P(z'\mid s,a)
+    [V(z')-V(z)]}{C(a)},
+  \label{eq:acquisition-score}
+\end{equation}
+where $C(a)$ is the acquisition cost. The information-gain rule uses $V(z)=-H(c,z)$ from Eq.~\ref{eq:entropy}. The VOI rule uses the best expected utility of deferral or explanation, subtracting the manual cost if a lookup is still required.
+
+\textbf{Feature definitions for Q-learning.} The state features $\phi(s,a)$ include: (1)~five equal-width bins for $\max_y p_y(c,z)$, (2)~five bins for the entropy $H(c,z)$, (3)~estimated information gain $\mathbb{E}[H(c,z)-H(c,z')\mid s,a]$ for each acquisition action $a$, computed as $\sum_{z'}P(z'\mid s,a)[H(c,z)-H(c,z')]$ using the same profile-derived branch probabilities as the adaptive rules, (4)~binary indicators for alarm availability, manual already queried, and whether any scope reply was unavailable, and (5)~interaction terms between the information-gain indicator and the failed-reply indicator. All bin indicators and terms are action-specific. This feature set allows Q-learning to access the same catalog statistics used by the rule-based comparators, plus interaction history.
+
+For the VOI calculation, the probability of a correct explanation is approximated by the fraction of eligible rows that match both the selected label and the scope of the selected citation. If that fraction falls below the configured confidence threshold, only the deferral utility is used. Both rules acquire information when the maximum acquisition score exceeds the configured cutoff. Otherwise, they explain when the estimated stopping utility favors explanation and the citation is available, retrieve the manual if needed and available, or defer.
+
+\section{Experiments}
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+In operational triage, the model may be unknown when a fault code is reported, and neither an operator nor an alarm lookup can always supply it. The replay varies the availability of these observations and requires a policy to balance evidence acquisition against issuing an explanation or deferring.
+
+\textbf{Dataset construction.} The reference catalog was constructed by normalizing and deduplicating manufacturer fault-code documentation across multiple turbine models. Entries sharing identical normalized codes, fault names, and equipment scope fields were merged. The resulting task contains 909 codes with at least two recorded meanings, representing genuine cross-manufacturer or cross-model ambiguities documented in the source materials. Every retained catalog entry is paired with six simulated observation profiles (Table~\ref{tab:profiles}) that systematically vary initial scope availability, operator reply completeness, and alarm lookup outcomes. These profiles are designed to span the range from full information (model provided initially) to minimal information (empty alarm response), allowing policy comparison across realistic triage conditions.
+
+A code-stratified split with seed 47 assigns 641, 141, and 127 codes to training, validation, and test partitions, respectively, yielding 22,932, 5,178, and 4,446 scenarios. The split ensures that no test code appears in training, but the reference catalog (including test-code entries) remains accessible to all policies at evaluation time, reflecting the assumption that documentation is available even if the mapping from code to equipment is initially ambiguous. This separation tests generalization to unseen code-to-meaning mappings under known catalog structure.
+
+We report error and deferral rates over all scenarios, as well as the mean number of clarifications, mean number of tool calls, and mean interaction cost. Three rule-based comparators are included. The validation-tuned ambiguity-entropy gate (AEG) requests scope when entropy $H(c,z)$ exceeds a threshold. The information-gain rule ranks acquisitions by expected entropy reduction per unit cost (Eq.~\ref{eq:acquisition-score} with $V(z)=-H(c,z)$). The one-step value-of-information (VOI) rule ranks acquisitions by expected improvement in terminal utility per unit cost. All three rules use the same observation branch model $P(z'\mid s,a)$ estimated from training episodes, and all hyperparameters (entropy thresholds, confidence thresholds, acquisition cutoffs, alarm enable flags) are selected by grid search on the validation partition. This ensures fair comparison: Q-learning and the rules access the same catalog statistics and observation model, differing only in whether acquisition scores are computed via explicit formulas or learned weights.
+
+The Q-learning policy was trained for 12 epochs from zero weights for each of four seeds (42--45), using a step-size coefficient of 0.035 before normalization by active features. A clarification limit of zero, one, or two was sampled uniformly per training episode. The checkpoint was selected by mean validation reward across the three limits. All four runs were then evaluated on the same held-out scenarios.
+
+The validation search for the adaptive rules crossed confidence thresholds in $\{0.57,0.70,0.85\}$ with acquisition cutoffs in $\{0,0.5,1,2,5\}$. The configuration with the highest mean validation reward was selected for each clarification limit. The lowest and highest validation effort settings were also retained to examine overlap in achievable costs and clarification counts. For AEG, validation selected an entropy threshold, an explanation-confidence threshold, and whether the alarm lookup was enabled. The same validation and test partitions were used throughout.
+
+\paragraph{Comparing operating points.}
+The clarification limit constrains the maximum number of questions, but policies can stop before reaching it and differ in their use of read-only tools. Mean cost is therefore reported separately from both the limit and the mean number of clarifications. For a learned-policy cost inside the range of tested rule configurations, a mixture of the two bracketing configurations gives an expected operating point at the same cost. Its coefficients are set by the efforts of the two configurations. When the learned point falls outside the range, the corresponding comparison is reported as unavailable.
+
+\paragraph{Breakdown by observation profile.}
+The saved learned checkpoints and the validation-selected rule configurations were replayed on each test profile separately. Each profile contains the same 741 catalog entries. This paired construction allows performance to be compared across availability conditions without changing the set of target entries. The profile-wise analysis used the fixed test partition and introduced no additional tuning.
+
+\subsection{Main results}
+
+Figure~\ref{fig:cost-error} compares error rates and realized interaction costs at each clarification limit.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/01_cost_and_error.pdf}
+  \caption{Error rate and mean interaction cost across clarification limits.
+    Panels \textbf{a}--\textbf{c} allow zero, one, and two clarifications per episode, respectively.
+    The error rate is the fraction of all 4,446 held-out scenarios with an incorrect explanation or inapplicable citation.
+    Cost includes clarifications, manual lookups, and alarm lookups.
+    Each circle represents one of four training seeds on the same holdout. Some points overlap.
+    Each rule marker represents the configuration with the highest validation reward at that limit.}
+  \label{fig:cost-error}
+\end{figure*}
+
+With at most one clarification, all four learned policies made 62 errors in 4,446 scenarios. The validation-tuned AEG made 185 errors, while each adaptive rule made seven. The VOI rule deferred in 1,552 scenarios compared with 1,531--1,532 for the learned policies. Its lower error rate therefore coincided with a 0.45--0.47 percentage-point increase in deferrals and a lower mean interaction cost (Table~\ref{tab:held-out-results}).
+
+\begin{table*}[t]
+  \centering
+  \caption{Held-out results with at most one clarification. Ranges show variation across four training seeds on the same test scenarios.}
+  \label{tab:held-out-results}
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Policy & \shortstack[r]{Error\\rate} & \shortstack[r]{Deferral\\rate}
+      & \shortstack[r]{Mean\\clarifications} & \shortstack[r]{Mean\\tool calls} & \shortstack[r]{Mean\\cost} & \shortstack[r]{Mean\\return} \\
+    \midrule
+    Validation-tuned AEG  & 4.16\% & 44.31\%         & 0.833        & 1.532        & 0.188 & 0.111 \\
+    Learned Q-policy & 1.39\% & 34.44\%--34.46\% & 0.959--0.967 & 1.345--1.434 & 0.201--0.206 & 0.305--0.309 \\
+    Information gain & 0.16\% & 39.18\%         & 0.562        & 1.243        & 0.149 & 0.337 \\
+    One-step VOI     & 0.16\% & 34.91\%         & 0.603        & 1.278        & 0.155 & 0.387 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+With two clarifications allowed, the learned policies made 53 errors each (1.19\%) and the validation-selected VOI rule made 29 (0.65\%). Mean interaction costs were 0.241--0.257 for the learned policies and 0.136 for VOI. At both the one- and two-clarification limits, the observed cost range of the calibrated adaptive rules fell below the learned operating points. The reported comparisons use a common clarification limit. An equal-cost contrast for those points would require extrapolation.
+
+Without clarifications, the learned policies and validation-tuned AEG each made 148 errors (3.33\%). The validation-selected VOI rule made 58 (1.30\%) and deferred in 63.70\% of scenarios, compared with 62.26\%--62.30\% for the learned policies.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/03_feature_ablation.pdf}
+  \caption{Paired change in error rate after feature ablation.
+    Each point subtracts the full Q-policy's error rate from the retrained variant's rate, in percentage points, for the same nominal training seed and fixed holdout.
+    Panels \textbf{a}--\textbf{c} allow zero, one, and two clarifications per episode, respectively.
+    Negative values indicate fewer errors after feature removal. Realized interaction costs may differ between runs.}
+  \label{fig:paired-ablation}
+\end{figure*}
+
+\subsection{Acquisition and stopping behavior}
+
+At the one-clarification limit, AEG queried the manual in all 4,446 scenarios, then deferred in 1,970. The VOI rule queried the manual in 2,894 scenarios and issued an explanation in all 2,894. The four learned policies retrieved the manual in 3,111--3,507 scenarios and issued 2,914--2,915 explanations. These counts show that the difference in average tool use includes variation in whether the manual is retrieved before deferring.
+
+The VOI policy's clarifications comprised 1,787 general scope requests and 892 questions about the wind farm. In the same scenarios, each learned policy asked 1,246 manufacturer questions, 369 wind-farm questions, and 111 model questions, in addition to 2,538--2,572 general scope requests. These counts identify a difference in source selection. The aggregate results do not identify which questions caused particular errors, because question selection and stopping both vary across policies.
+
+All 62 errors per Q-learning seed at the one-clarification limit had the correct fault name and an inapplicable citation. The error-rate difference between Q and VOI was 1.24 percentage points (95\% paired code-cluster bootstrap interval 0.87 to 1.61) and 1.11 points when codes were weighted equally. The bootstrap resamples scenarios by code to account for within-code correlation across profiles. For the fixed seed 42 checkpoint, the Q-minus-VOI deferral interval was $-1.14$ to $0.27$ percentage points. Appendix~\ref{app:breakdown} gives counts and costs for every budget.
+
+Comparing errors among issued explanations provides an additional check on the effect of deferral. At the one-clarification limit, the 62 errors correspond to 2.13\% of explanations issued by each learned policy, while the VOI rule made 7 errors in 2,894 explanations (0.24\%). This comparison conditions on different sets of answered cases. The comparison over all episodes in Table~\ref{tab:held-out-results} retains deferrals as a separate outcome.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/02_outcomes_by_profile.pdf}
+  \caption{Errors (\textbf{a}) and deferrals (\textbf{b}) by observation profile with at most one clarification.
+    Each profile uses the same 741 target catalog entries.
+    Rule markers show the validation-selected settings and blue circles show individual training seeds.
+    Overlapping circles indicate identical counts.}
+  \label{fig:profile-outcomes}
+\end{figure*}
+
+\subsection{Feature ablation}
+
+Figure~\ref{fig:paired-ablation} compares each retrained variant with the full policy under the same training seed.
+
+Two variants were retrained to assess the role of feature groups within the Q-learning policy. The first excluded the information-gain indicator and its interaction with the failed-reply indicator. The second excluded both feature interactions, while retaining their individual indicators. Both variants used the same split, four seed values, reward weights, action restrictions, and checkpoint selection procedure as the full policy. The update retained its normalization by active feature count.
+
+With one clarification allowed, all four full-policy runs made 62 errors. Removing the gain indicators yielded 67--159 errors, and removing the two interactions yielded 62--179 errors. Clarification rates also varied more across seeds for both variants. The full feature set produced more consistent one-clarification results across these four seeds. The reported differences include changes in acquisition effort, as shown in Table~\ref{tab:ablation}.
+
+With two clarifications allowed, three runs without information gain made 39 errors each, compared with 53 for every full-policy run. The remaining run without information gain made 53 errors. At zero clarifications, all configurations made 148 errors per seed. The contribution of information gain thus depended on the interaction limit. The ablations provide no uniform ranking across budgets or at equal acquisition effort.
+
+\subsection{Performance by observation profile}
+
+Figure~\ref{fig:profile-outcomes} shows how errors and deferrals are distributed across the six observation profiles.
+
+At one clarification, the learned policies' 62 errors were concentrated in three conditions. The farm profile accounted for 37 errors, the manufacturer-and-farm profile for 16, and the profile with initial manufacturer for nine. The VOI policy made no errors in these three conditions, at the cost of more deferrals in the farm profile. In the empty-alarm profile, the learned policies deferred on every case, whereas the VOI rule attempted 21 explanations and made seven errors. Aggregate error rates thus combine two distinct behaviors. Some errors occur when a scope field is available but still leaves incompatible reference entries. Others occur when a policy issues an explanation without a new scope observation.
+
+The model-only and alarm-only profiles further distinguish stopping behavior from acquisition cost. Within each profile, all learned seeds and the VOI rule made zero errors and deferred on 121 of 741 entries. In the alarm-only profile, however, mean cost was 0.236--0.237 for the learned policies and 0.132 for VOI. A policy can therefore reach the same error and deferral counts while collecting evidence at different costs. Table~\ref{tab:profile-results} reports the evidence behind these comparisons.
+
+\subsection{Citation objectives and observation shifts}
+
+We held the catalog, terminal selector, and observation model fixed and changed the one-step planner's estimate of a successful answer from name match alone to joint name and citation match. On the mixed-name test set with one clarification, the joint objective changed the acquisition sequence in 725 of 4,446 scenarios and changed the terminal action in 313. On 3,282 additional test scenarios from 126 codes with a unique name and ambiguous citation scope, it changed every acquisition sequence, reduced the joint error count from 2,526 to zero, and deferred in 763 cases (Figure~\ref{fig:citation-objective}). Mean cost rose from 0.040 to 0.170. The larger planning horizon preserved error and deferral counts on both sets at both tested budgets. On the mixed-name set, two-step lookahead changed 112 acquisition sequences and lowered mean cost by about 0.00054 at either budget (Appendix~\ref{app:supplemental}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_citation_objective.pdf}
+  \caption{Effect of the planning objective on terminal outcomes with one clarification allowed.
+    The same one-step planner optimizes name correctness or joint name and citation correctness.
+    Both policies are evaluated against the joint criterion.
+    \textbf{a}, 4,446 replay scenarios from codes with multiple recorded names.
+    \textbf{b}, 3,282 scenarios from codes with one recorded name and ambiguous citation scope.
+    Labels inside segments show scenario counts.}
+  \label{fig:citation-objective}
+\end{figure*}
+
+Adding binned citation-match and reply-success estimates to the Q features reduced one-clarification errors from 62 to seven in each seed. Mean return rose from 0.305--0.309 to 0.379--0.387, near the validation-tuned VOI's 0.387 (Figure~\ref{fig:q-added-features}). When alarm responses were permuted across operator profiles, the VOI deferral rate rose from 34.91\% to 67.57\%. The original Q policy made more errors than VOI (1.44\% versus 0.81\%) but deferred less (55.40\%) and achieved higher mean return (0.036--0.042 versus $-0.032$). With wrong alarm values injected into 219 scenarios, VOI made more errors than the original Q policies (4.21\% versus 3.69\%) and achieved higher return (0.273 versus 0.220--0.224). Figure~\ref{fig:observation-shifts} and Table~\ref{tab:observation-shifts} report these operating points.
+
+\section{Discussion and limitations}
+
+\textbf{Feature engineering and planning horizon.} The gain from adding catalog-derived features to Q-learning indicates that the original comparison was sensitive to which catalog statistics the learned policy could access. The augmented features (citation-match probability and reply-success probability) encode domain knowledge about documentation applicability and observation reliability. The comparison changes both the feature set and the active-feature normalization, leaving the individual contributions of the two added features partially confounded. The small effect of extending the planning horizon from one to two steps applies only to the observation model, catalog structure, and interaction budgets evaluated here; different catalog ambiguity patterns or higher acquisition costs could amplify multi-step planning benefits.
+
+\textbf{Simulated observations and generalization.} The catalog supplies both the replay targets and the reference evidence, and the simulator determines what operators and alarm tools reveal. The observation profiles (Table~\ref{tab:profiles}) are constructed to systematically vary information availability, but the branch probabilities $P(z'\mid s,a)$ are derived from the same catalog distribution rather than calibrated against operational data. This introduces a potential sim-to-real gap: if field operators provide incomplete or incorrect scope information at different rates than the simulated profiles assume, policy performance could degrade. The split measures generalization across codes with known reference entries under the tested observation mechanism. Validation with independent work orders, timestamped alarm logs, and operator response data is needed to assess whether the error-cost-deferral trade-offs transfer to field operations.
+
+\textbf{Statistical variation and experimental design.} The four seeds probe variation in optimization on a single code split (seed 47). Shared test codes and repeated profiles for each catalog entry create dependence across evaluated scenarios, so seed ranges are presented as descriptive variation rather than independent replicates. The acquisition costs (0.12, 0.04, 0.09) and terminal utilities (1, -2, -0.3) define an experimental preference over errors, deferrals, and actions. Different operational priorities—such as higher penalties for safety-critical misdiagnoses or asymmetric costs for different clarification types—could change which rule configuration is selected and which policy is preferred. The reported comparisons hold these weights fixed.
+
+\textbf{Perturbation scope and profile sensitivity.} The two observation perturbations (alarm channel reassignment and alarm field substitution) isolate structured changes in observation reliability. Their magnitudes (10\% substitution rate, circular permutation) are properties of the simulation and do not estimate the frequency or severity of field observation errors. The profile breakdown (Figure~\ref{fig:profile-outcomes}) indicates that results are most sensitive to cases where only partial scope is available (farm profile) or where observations are unreliable (empty alarm profile). Deployment to sites with different mixes of available information sources would require reweighting these profiles or recalibrating rule thresholds. The analysis also holds the catalog and terminal explanation procedure fixed, and does not estimate the effect of revising the reference corpus, changing the citation selector to prefer different applicability criteria, or handling previously unseen fault codes not covered by the catalog.
+
+\section{Conclusion}
+
+This work provides a systematic comparison of learned and rule-based policies for fault-code disambiguation under citation applicability constraints. On a reproducible benchmark derived from wind turbine documentation, Q-learning with catalog-derived features achieved error rates comparable to one-step VOI planning (0.16\% with augmented features vs. 0.16\% for VOI at one clarification), while differing in deferral rates and acquisition strategies. Ablation analysis shows that information-gain indicators are critical under interaction budgets, but their contribution varies non-monotonically across clarification limits. Citation applicability constraints alter acquisition behavior even when fault names are unambiguous, demonstrating that documentation scope is a distinct disambiguation axis beyond label prediction.
+
+The experiments use simulated observations with branch probabilities derived from catalog structure rather than calibrated against operational data. External evaluation with independent work orders, timestamped alarm logs, and operator response patterns is needed to validate whether the measured error-cost-deferral trade-offs transfer to field operations. Future work should calibrate the observation model against real triage interactions, explore multi-step planning under higher acquisition costs, and extend the framework to handle previously unseen codes and evolving documentation corpora.
+
+\section*{Reproducibility}
+
+Run \texttt{npm run benchmark:agentic-rl} from the repository root to reproduce the fixed-holdout benchmark. The report records the catalog digest, split and training seeds, selected checkpoints, calibration settings, and results for all three clarification limits.
+The ablation runner uses the same fixed split (Appendix~\ref{app:profiles}). After the main benchmark, run \texttt{node windops/training/}\allowbreak\texttt{benchmark-agentic-rl-review.mjs} to reproduce the supplemental experiments. The runner verifies the catalog digest and exports metrics and per-scenario traces (Appendix~\ref{app:supplemental}).
+
+\section*{Impact Statement}
+
+An assistant that requests equipment details and cites the appropriate manual could help operators triage ambiguous fault codes, reducing diagnosis time and preventing documentation lookup errors. However, an incorrect explanation or an inapplicable manual citation could delay escalation, misdirect maintenance actions, or create safety risks if operators rely on the system without verification. The experiments use simulated observations, a fixed catalog derived from historical documentation, and read-only information access. Any operational deployment would require: (1)~validation with independent work orders and alarm logs to confirm that simulated observation patterns match field conditions, (2)~human review of all explanations before executing maintenance actions, especially for safety-critical faults, (3)~monitoring of deferral rates to detect over-conservative behavior that negates productivity benefits, and (4)~appropriate handling of work-order outcomes and alarm records to comply with data governance and privacy requirements. The benchmark is intended as a research tool for comparing acquisition policies under controlled conditions, not as a production-ready diagnostic system.
+
+\section*{AI Disclosure Statement}
+
+Generative AI through OpenAI Codex assisted with research planning, experimental code, analysis of benchmark output, literature discovery, and manuscript drafting and formatting. The reported policies were evaluated by the replay software using catalog-derived scenario profiles and rule-based scoring. The study requires author verification of the implementation, claims, and cited sources before submission.
+
+\bibliographystyle{icml2027}
+\bibliography{references}
+
+\clearpage
+\appendix
+\onecolumn
+
+\section{Observation profiles and reproducibility}
+\label{app:profiles}
+
+Table~\ref{tab:profiles} lists the six profiles applied to each eligible catalog entry. Fields are provided only when the entry contains the corresponding value. The alarm availability flag indicates that the query can be made. Under the final profile, that query returns an empty scope. These profiles specify availability rules for replay and are applied equally to every entry.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Replay observation profiles. A dash denotes absent information.}
+  \label{tab:profiles}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Profile & Initial scope & Operator replies & Alarm scope \\
+    \midrule
+    Model & -- & Model & Unavailable \\
+    Manufacturer and farm & -- & Manufacturer, wind farm & Model \\
+    Farm & -- & Wind farm & Manufacturer \\
+    Initial manufacturer & Manufacturer & Model, manufacturer, wind farm & Unavailable \\
+    Alarm only & -- & -- & Model \\
+    Empty alarm & -- & -- & Empty response \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Codes are normalized by removing whitespace and converting to uppercase. Label normalization removes whitespace and trailing punctuation. Records lacking a code, label, or source are excluded. After deduplication, codes with zero label entropy are excluded from scenario construction. The split is determined by hashing the serialized pair of split seed and full code with SHA-256. The first 32 bits define a value in $[0,1)$. The cutoffs at 0.70 and 0.85 specify the training, validation, and test partitions, respectively.
+
+During each epoch the training scenarios are shuffled. The exploration probability at epoch $e$, for a run with $E$ epochs, is $\max(0.05,0.45(1-e/(E+1)))$. A greedy checkpoint is evaluated at every even epoch and at the final epoch. The four reported checkpoints are from epochs 8, 10, 8, and 10 for seeds 42, 43, 44, and 45, respectively. All rule evaluations reuse the catalog and action masks of the learned policy.
+
+For AEG, the entropy grid is $\{0,0.5,1,1.5\}$ when clarifications are allowed and $\{0\}$ otherwise. The confidence grid is $\{0,0.55,0.75,1\}$, and alarm access is evaluated with the option enabled and disabled. Validation selected entropy threshold zero, confidence threshold one, and alarm access enabled for each clarification limit. The information-gain and VOI rules both selected confidence threshold $0.57$ for all three limits. Their acquisition cutoffs were zero at the zero- and one-clarification limits. With two clarifications allowed, the information-gain and VOI cutoffs were $0.5$ and $2$, respectively.
+
+To reproduce Table~\ref{tab:ablation}, run \texttt{node windops/training/ablate-agentic-rl.mjs --variant no-gain} and repeat with \texttt{--variant no-interactions}. The selected checkpoints were epochs 4, 2, 6, and 10 for gain exclusion and 10, 8, 12, and 6 for interaction exclusion, in seed order 42--45. The catalog digest matches the full-policy run.
+
+\subsection{Additional feature ablation results}
+
+Table~\ref{tab:ablation} complements Figure~\ref{fig:paired-ablation} with deferrals and realized interaction effort for each feature set.
+
+\begin{table}[H]
+  \centering
+  \caption{Feature ablation on the fixed 4,446-scenario holdout. Ranges give the minimum and maximum over four seeds. Error and deferral percentages use all scenarios as the denominator.}
+  \label{tab:ablation}
+  \small
+  \begin{tabular}{@{}clrrrr@{}}
+    \toprule
+    Clarification limit & Q-learning features & Error (\%) & Deferral (\%) & Mean clarifications & Mean cost \\
+    \midrule
+    0 & Full & 3.33 & 62.26--62.30 & 0 & 0.084--0.095 \\
+    0 & Gain excluded & 3.33 & 62.26 & 0 & 0.077--0.100 \\
+    0 & Interactions excluded & 3.33 & 62.26--62.75 & 0 & 0.070--0.094 \\
+    \midrule
+    1 & Full & 1.39 & 34.44--34.46 & 0.959--0.967 & 0.201--0.206 \\
+    1 & Gain excluded & 1.51--3.58 & 35.18--36.71 & 0.623--1.000 & 0.160--0.207 \\
+    1 & Interactions excluded & 1.39--4.03 & 34.37--34.73 & 0.588--0.945 & 0.153--0.209 \\
+    \midrule
+    2 & Full & 1.19 & 33.49--33.51 & 1.295--1.434 & 0.241--0.257 \\
+    2 & Gain excluded & 0.88--1.19 & 33.56--33.87 & 1.203--1.432 & 0.235--0.262 \\
+    2 & Interactions excluded & 1.19--2.52 & 33.49 & 1.061--1.276 & 0.218--0.240 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\section{Results by clarification limit}
+\label{app:breakdown}
+
+Table~\ref{tab:budgets} reports the three terminal outcome counts and average cost at every clarification limit. The totals are 4,446 scenarios for each policy and limit. Ranges are minima and maxima across the four learned policies. Each adaptive rule row uses the configuration with the highest validation reward at the indicated limit.
+
+\begin{table}[H]
+  \centering
+  \caption{Additional held-out results across clarification limits.}
+  \label{tab:budgets}
+  \begin{tabular}{@{}clrrrr@{}}
+    \toprule
+    Limit & Policy & Correct & Incorrect & Deferred & Mean cost \\
+    \midrule
+    0 & Validation-tuned AEG & 1530 & 148 & 2768 & 0.100 \\
+    0 & Learned Q-policy & 1528--1530 & 148 & 2768--2770 & 0.084--0.095 \\
+    0 & Information gain & 1556 & 58 & 2832 & 0.073 \\
+    0 & One-step VOI & 1556 & 58 & 2832 & 0.072 \\
+    \midrule
+    1 & Validation-tuned AEG & 2291 & 185 & 1970 & 0.188 \\
+    1 & Learned Q-policy & 2852--2853 & 62 & 1531--1532 & 0.201--0.206 \\
+    1 & Information gain & 2697 & 7 & 1742 & 0.149 \\
+    1 & One-step VOI & 2887 & 7 & 1552 & 0.155 \\
+    \midrule
+    2 & Validation-tuned AEG & 2291 & 185 & 1970 & 0.188 \\
+    2 & Learned Q-policy & 2903--2904 & 53 & 1489--1490 & 0.241--0.257 \\
+    2 & Information gain & 2699 & 7 & 1740 & 0.170 \\
+    2 & One-step VOI & 2815 & 29 & 1602 & 0.136 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To check comparability at equal effort, rule configurations were selected on validation data and evaluated on the same test cases. A learned operating point can be compared with an interpolated rule operating point only when its mean cost or clarification count lies within the range of the evaluated rule configurations. For example, at the one-clarification limit, the evaluated VOI settings spanned costs of approximately 0.107 to 0.155, below the learned range of 0.201 to 0.206. The shared-limit comparison in the main text therefore reports actual outcomes at each policy's selected operating point.
+
+\section{Results by observation profile}
+\label{app:profile-results}
+
+The following breakdown uses the limit of one clarification. Profile names refer to Table~\ref{tab:profiles}. Within each policy, summing the six error and deferral counts reproduces the corresponding totals in Table~\ref{tab:budgets}. The full learned policy is reported as the range across all four seeds.
+
+\begin{table}[H]
+  \centering
+  \caption{Errors, deferrals, and mean cost by profile with one clarification allowed. Each row applies to 741 scenarios.}
+  \label{tab:profile-results}
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+     & \multicolumn{3}{c}{Learned Q-policy} & \multicolumn{3}{c}{One-step VOI} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Profile & Errors & Deferrals & Mean cost & Errors & Deferrals & Mean cost \\
+    \midrule
+    Model & 0 & 121 & 0.150--0.151 & 0 & 121 & 0.149 \\
+    Manufacturer and farm & 16 & 94 & 0.238--0.239 & 0 & 73 & 0.131 \\
+    Farm & 37 & 360 & 0.226--0.244 & 0 & 434 & 0.186 \\
+    Initial manufacturer & 9 & 94--95 & 0.147--0.150 & 0 & 83 & 0.132 \\
+    Alarm only & 0 & 121 & 0.236--0.237 & 0 & 121 & 0.132 \\
+    Empty alarm & 0 & 741 & 0.211--0.212 & 7 & 720 & 0.201 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\section{Citation objective, planning horizon, and observation shifts}
+\label{app:supplemental}
+
+\paragraph{Citation-only test set.}
+We reused the code split, catalog normalization, and six original profiles. A code enters the additional slice if it has a single normalized fault name and at least two retained rows for which one row is an inapplicable citation for the other. The split contains 126 such test codes and 547 target rows. Model fitting and policy selection used the original training and validation codes.
+
+\paragraph{Information available to each policy.}
+Every policy receives the observed equipment scope, remaining budget, and admissible actions. The environment tracks which questions were previously attempted through the action mask. Q's original features encode catalog label confidence, field-specific entropy reduction, availability and budget indicators, and whether any reply was unavailable. The rules also use the catalog to compute the proportion matching the selected name and citation, and estimates of which fields an action could reveal. An unavailable reply changes the remaining actions and budgets. The rules retain the observation-profile weights conditioned on initial alarm availability and presence of initial scope. A manual lookup authorizes the citation by retrieving the eligible rows at the time of the call. Subsequent scope additions only shrink that set.
+
+For example, with an available alarm, no initial scope, and complete target fields, an unavailable model reply is compatible with every eligible profile. An unavailable farm reply excludes the manufacturer-and-farm and farm profiles under the simulator. The approximate branch model retains these profiles in both cases. The action mask removes the specific question attempted.
+
+\paragraph{Controlled planner comparison.}
+Both planners use the same branch probabilities as the original rules. For a state $s$ and a terminal correctness estimate $p(s)$, the stopping value is the larger of the deferral utility and $p(s)-2[1-p(s)]$ less the manual cost if a manual call is still required. A stop that requires a manual call is feasible only when two actions remain. At planning depth $d>0$, a feasible acquisition $a$ has value
+\[
+   -C(a) + \sum_{o} \widehat P(o\mid s,a)V_{d-1}(s_{a,o}),
+\]
+where $V_0$ is the stopping value and $V_d$ maximizes over stopping and feasible acquisitions. Uninformative returns consume the attempted action and leave the scope unchanged. The planners re-evaluate after each acquisition. We compare depths one and two under joint scoring, and compare the name-only and joint estimates at depth one. All outcomes use the joint terminal criterion. The original ratio-based VOI rule remains a separate comparator.
+
+\paragraph{Additional features and operating points.}
+For each original Q-learning seed, we retrained Q with two action-specific indicators for five equal-width bins. One encodes the estimated joint probability of name and citation match. The other encodes the summed probability of an acquisition yielding a new field, with value zero for other actions. The original and augmented Q policies use the same training and checkpoint selection protocol. The matched planner comparison uses unit cost weight and the stopping rule implied by the utility. To assess operating points, we additionally crossed minimum success probabilities $\{0,0.70,0.85\}$ with planning cost multipliers $\{0.5,1,2,4\}$ for both depths at the one-clarification limit. We retained the nondominated settings on validation error, deferral, and realized cost. All test returns use the original costs. Each depth retained eight validation settings. On the test set each depth included zero-error points, with mean cost 0.110--0.156 and deferral 35.38--41.84\% across those points.
+
+\paragraph{Checkpoint and citation-order sensitivity.}
+Selecting each Q checkpoint by one-clarification validation return, as for the rule configurations, changed the selected epoch for one seed in each Q variant. The one-clarification error counts remained 62 for the original features and seven for the augmented features in every seed. In a separate test, we reversed the input order within each code's catalog rows while keeping checkpoints and thresholds fixed. The original Q policies made 46 errors per seed, all with a correct name and inapplicable citation. VOI retained seven errors. This sensitivity test uses the same first-eligible-entry selector and changes only the order of the input rows.
+
+\paragraph{Perturbations and uncertainty.}
+Policies and validation settings were frozen for both shifts. The first circularly permutes the six alarm channel descriptors within the profiles attached to each target. This preserves the marginal alarm channel types per target and changes their association with operator replies and initial scope. The second hashes each test scenario index with a fixed seed and selects approximately 10\% of scenarios with a nonempty alarm field for substitution, when the same-code catalog supplies a different nonempty value for the field. The substitution affected 219 of the 4,446 scenarios. We report percentile intervals from 2,000 paired resamples of test codes, carrying all scenarios for a sampled code together. These intervals are conditional on the fitted policies and the tested observation mechanism.
+
+\subsection{Supplemental result tables}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Planner results under a shared observation model and joint grading. Error and deferral columns are counts. The mixed-name and citation-only sets contain 4,446 and 3,282 scenarios, respectively.}
+\label{tab:planner-objectives}
+\begin{tabular}{@{}lclrrrr@{}}
+\toprule
+Test set & Clarification limit & Planner & Joint errors & Deferrals & Mean cost & Mean return \\
+\midrule
+Mixed-name & 1 & Name, one step & 393 & 1217 & 0.14337 & 0.236 \\
+           & 1 & Joint, one step & 29 & 1530 & 0.14920 & 0.384 \\
+           & 1 & Joint, two steps & 29 & 1530 & 0.14866 & 0.384 \\
+           & 2 & Name, one step & 383 & 1219 & 0.16400 & 0.221 \\
+           & 2 & Joint, one step & 29 & 1520 & 0.16616 & 0.370 \\
+           & 2 & Joint, two steps & 29 & 1520 & 0.16562 & 0.370 \\
+Citation-only & 1 & Name, one step & 2526 & 0 & 0.04000 & $-1.349$ \\
+              & 1 & Joint, one step & 0 & 763 & 0.17048 & 0.527 \\
+              & 1 & Joint, two steps & 0 & 763 & 0.17048 & 0.527 \\
+              & 2 & Name, one step & 2526 & 0 & 0.04000 & $-1.349$ \\
+              & 2 & Joint, one step & 0 & 763 & 0.19055 & 0.507 \\
+              & 2 & Joint, two steps & 0 & 763 & 0.19055 & 0.507 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Fixed-policy evaluation with one clarification allowed. Joint error and deferral are percentages of all 4,446 scenarios. Ranges span four seeds.}
+\label{tab:observation-shifts}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Observations & Policy & Joint error (\%) & Deferral (\%) & Mean cost & Mean return \\
+\midrule
+Original & Q & 1.39 & 34.44--34.46 & 0.201--0.206 & 0.305--0.309 \\
+         & Q with added features & 0.16 & 35.36--35.54 & 0.147--0.154 & 0.379--0.387 \\
+         & One-step VOI & 0.16 & 34.91 & 0.155 & 0.387 \\
+Reassigned alarms & Q & 1.44 & 55.40 & 0.194--0.200 & 0.036--0.042 \\
+         & Q with added features & 0.31--0.47 & 57.44--63.14 & 0.138--0.150 & 0.021--0.106 \\
+         & One-step VOI & 0.81 & 67.57 & 0.129 & $-0.032$ \\
+Wrong alarm value & Q & 3.69 & 35.70--35.72 & 0.201--0.206 & 0.220--0.224 \\
+         & Q with added features & 3.96--4.27 & 34.84--35.09 & 0.146--0.154 & 0.267--0.276 \\
+         & One-step VOI & 4.21 & 34.32 & 0.154 & 0.273 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Policy comparisons by training seed}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/05_q_feature_comparison.pdf}
+  \caption{Paired Q-policy comparison on the 4,446 original replay scenarios with one clarification allowed.
+    Points joined by a line use the same training seed before and after adding citation-match and reply-success features.
+    The dashed line shows the fixed one-step VOI result.
+    \textbf{a}, joint error as a percentage of all scenarios.
+    \textbf{b}, mean return under the original utility and acquisition costs.}
+  \label{fig:q-added-features}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/06_observation_shifts.pdf}
+  \caption{Fixed policies under the original and two perturbed observation mechanisms, with one clarification allowed.
+    \textbf{a}, joint error rate.
+    \textbf{b}, deferral rate.
+    \textbf{c}, mean return.
+    All three metrics use the same 4,446 target scenarios per condition.
+    Each Q-policy point is one of four training seeds, with a small horizontal offset to expose coincident values.
+    Each VOI triangle represents one validation-selected configuration reused across conditions.}
+  \label{fig:observation-shifts}
+\end{figure}
+
+\end{document}

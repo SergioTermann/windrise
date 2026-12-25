@@ -17,6 +17,7 @@ const entries = [
   'simple_home.html',
   '启动Windrise网页.bat',
   'dist',
+  'windops',
   'scripts',
   'bin',
   'types',

@@ -368,6 +368,10 @@ async function callLmStudio(
     const messages = await toLmStudioMessages(params)
     const directAnswer = directLocalMetaAnswer(params, messages)
     if (directAnswer) return lmStudioTextResponse(directAnswer, selectLmStudioModel(params))
+    const retrievalAnswer = windriseRetrievalFallback(messages)
+    if (retrievalAnswer && shouldUseWindriseRetrievalDirectAnswer(messages)) {
+      return lmStudioTextResponse(retrievalAnswer, selectLmStudioModel(params))
+    }
     return await callLmStudioChatCompletions(params, messages, controller.signal)
   } finally {
     clearTimeout(timeout)
@@ -652,6 +656,12 @@ function normalizeWindriseSourceLabel(value: string): string {
 
 function hasCompleteWindriseRetrievalAnswer(value: string): boolean {
   return /来源[:：]/.test(value) && /(处理方法|处理建议|检查|手动|复位)/.test(value)
+}
+
+function shouldUseWindriseRetrievalDirectAnswer(messages: LmStudioMessage[]): boolean {
+  if (process.env.WINDRISE !== '1') return false
+  const text = lastUserMessageText(messages)
+  return /<LLMWiki检索>[\s\S]*^本地答案：/m.test(text)
 }
 
 async function* streamLmStudioChatCompletions(

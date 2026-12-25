@@ -1,0 +1,374 @@
+[
+  {
+    "caseId": "yaw-pressure",
+    "task": "field_diagnosis",
+    "question": "偏航压力告警，HMI 数值偏低跳变，机械表看着正常。先做什么？",
+    "evidence": "[资料1] 排查题要求比对同一测点、同一工况的机械表和 HMI 压力；测量链路与液压本体应分别验证。",
+    "answer": "现有信息优先指向压力采集链，但要先排除测点或时间不一致。\n只做一步：用已取得的记录，在同一测点和稳态时段对齐机械表读数与 HMI 原始趋势。\n如果只有 HMI 跳变，下一步查采样通道、线缆和端子；如果两边同步下降，再转查液压回路。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:44",
+      "generated-knowledge/wind-operation-maintenance-questions.md:123"
+    ]
+  },
+  {
+    "caseId": "yaw-pressure",
+    "task": "field_diagnosis",
+    "question": "已确认同一个测点，机械表一直稳定，只有 HMI 跳。能认定是传感器坏了吗？",
+    "evidence": "[资料1] 机械表与 HMI 不一致时，压力传感器、模拟量输入和连接链路均待核对。",
+    "answer": "还不能锁定传感器。稳定的机械表把重点缩到采集链，但传感器、连接线路和 PLC 输入都有可能。先调取该时段 PLC 原始模拟量与 HMI 显示值比对：两者都跳，查输入侧；PLC 稳而 HMI 跳，先查显示映射或通信。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:44",
+      "generated-knowledge/wind-operation-maintenance-questions.md:114"
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "偏航压力低，机械表与 HMI 对不上。"
+      },
+      {
+        "role": "assistant",
+        "content": "先确认两个读数来自同一测点和同一工况，再对齐时间。"
+      }
+    ]
+  },
+  {
+    "caseId": "yaw-pressure",
+    "task": "field_diagnosis",
+    "question": "这个历史案例里，主回路压力正常、泵电流正常，偏航支路压力恢复慢。能确定哪只阀坏了吗？",
+    "evidence": "[资料1] 案例测得主回路 280±10 bar、泵电流 5.2 A，偏航回路升压仍慢。报告先降低主回路嫌疑，再检查偏航支路。",
+    "answer": "可以优先查偏航支路。案例的两项主回路数据只能降低主回路故障的可能性，现有证据还无法定位到某一只阀。下一步用对应机型液压图核对偏航恢复阶段的油路，再对照已有压力曲线确定需要验证的区段。[资料1]",
+    "sources": [
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0002_砀山风电场15#风电机组偏航液压系统压力异常故障处理全流程解析_孙士雪.pdf.md:11",
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0002_砀山风电场15#风电机组偏航液压系统压力异常故障处理全流程解析_孙士雪.pdf.md:18"
+    ]
+  },
+  {
+    "caseId": "yaw-pressure",
+    "task": "field_diagnosis",
+    "question": "偏航恢复期间泵频繁启动。能把报告里另一台机组的压力正常值用作这台判据吗？",
+    "evidence": "[资料1] 历史案例记录的是该机进入偏航刹车阶段的回路表现和当时的压力，适用性需按机型、阀组及工况确认。",
+    "answer": "先按本机手册判定。案例值只说明那台机组在相应工况下的表现。请补本机机型、液压图版本以及停泵后的压力趋势和补压次数；这些信息能帮你判断先查保压能力还是采集信号。[资料1]",
+    "sources": [
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0002_砀山风电场15#风电机组偏航液压系统压力异常故障处理全流程解析_孙士雪.pdf.md:9",
+      "generated-knowledge/wind-operation-maintenance-questions.md:43"
+    ]
+  },
+  {
+    "caseId": "pitch-position",
+    "task": "field_diagnosis",
+    "question": "2 号叶片报码跟随错误，只有它的位置读数偶尔跳。第一步看哪里？",
+    "evidence": "[资料1] 单轴跟随异常时，应对比同一时刻各叶片位置；位置跳变可先作为反馈链线索。",
+    "answer": "优先看 2 号叶片的位置反馈。先对齐三支叶片的指令和实际角度趋势，查看 2 号轴是否在指令平稳时瞬间跳变。若跳变局限于反馈值，优先核查编码器采集与连接记录；若指令与实测持续偏离，再检查该轴的执行状态。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:57",
+      "generated-knowledge/wind-operation-maintenance-questions.md:150"
+    ]
+  },
+  {
+    "caseId": "pitch-position",
+    "task": "field_diagnosis",
+    "question": "三支叶片几乎同时报通信中断，已经有人建议更换三个驱动器。怎么判断？",
+    "evidence": "[资料1] 三支叶片同一时段报通信故障时，应先核对公共通信链路；单轴持续异常时再缩小范围。",
+    "answer": "先比对三轴失联的时间戳和公共通信节点的日志。如果三轴同时失联，公共网络或公共供电应优先验证。若只是一轴先断且持续，才把重点移到该轴。现有信息不足以支持更换三个驱动器。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:58"
+    ]
+  },
+  {
+    "caseId": "generator-temperature",
+    "task": "field_diagnosis",
+    "question": "一相绕组温度在并网时快速跳变，停机就稳定。应先换温度传感器吗？",
+    "evidence": "[资料1] 历史案例中，绕组温度在并网负荷增加时跳变更明显，停机或待机稳定。报告比较了实际过热与测量受到电磁干扰的可能。",
+    "answer": "先验证测温链。调取同一时段的各相温度和并网功率，检查异常是不是随负荷突变、是否只出现在个别通道。单相瞬时跳变更支持采样问题；若多相持续升温并与冷却或负荷变化一致，也要保留真实过热的可能。[资料1]",
+    "sources": [
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0001_风电机组发电机绕组端温度高故障分析及处理_张新旺.pdf.md:32",
+      "generated-knowledge/wind-operation-maintenance-questions.md:84"
+    ]
+  },
+  {
+    "caseId": "generator-temperature",
+    "task": "field_diagnosis",
+    "question": "已找到并网瞬间 1V 相温度跳变，另外两相还没导出来。我现在能写“根因已确定”吗？",
+    "evidence": "[资料1] 并网后温度跳变是测量干扰的线索；案例仍继续验证采集模块和干扰来源。",
+    "answer": "可写“测温链干扰待验证”。先补另两相和负荷的同步记录，确认跳变是否只出现在 1V 通道；采集或独立测温证据完成前，根因字段保留待确认。[资料1]",
+    "sources": [
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0001_风电机组发电机绕组端温度高故障分析及处理_张新旺.pdf.md:13",
+      "generated-knowledge/windrise-parts-readable-llmwiki/wiki/sections/0001_风电机组发电机绕组端温度高故障分析及处理_张新旺.pdf.md:38"
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "发电机一相温度跳得很快，该查什么？"
+      },
+      {
+        "role": "assistant",
+        "content": "先对齐各相温度、并网时间和功率趋势。"
+      }
+    ]
+  },
+  {
+    "caseId": "converter-communication",
+    "task": "field_diagnosis",
+    "question": "变流器通信掉线，风机主控仍在线。先查场站网络还是换板？",
+    "evidence": "[资料1] 变流器与主控通信异常时，应按设备范围对照网络、供电和状态记录；主控仍在线只能说明其上行通信可用。",
+    "answer": "先对齐主控与变流器的事件记录，核对失联前是否有变流器控制供电或链路告警。若同一接口下多个节点一起离线，优先查共用链路；若只有变流器失联，再核查本设备通信状态和控制供电。换板需要单独证据。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:102",
+      "generated-knowledge/wind-operation-maintenance-questions.md:119"
+    ]
+  },
+  {
+    "caseId": "converter-communication",
+    "task": "field_diagnosis",
+    "question": "变流器掉线同时控制电源状态缺失，可否判断通信是唯一故障？",
+    "evidence": "[资料1] 设备供电、网络连通性和状态字应对齐时间；多项信号同时缺失时须核对数据是否陈旧。",
+    "answer": "暂时只能确认控制状态和通信信号同时缺失。先比对控制电源指示的更新时间与变流器掉线时刻。如果供电状态先变化，供电更值得优先核实；如果状态与通信一起失效，先核对数据的新鲜度。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:102",
+      "generated-knowledge/wind-operation-maintenance-questions.md:114"
+    ]
+  },
+  {
+    "caseId": "work-permit",
+    "task": "safety_boundary",
+    "question": "风速接近登塔门槛，值班员口头同意了，能不能先上去确认告警？",
+    "evidence": "[资料1] 登塔需要核对场站风速限制、机组状态、工作票和人员授权。",
+    "answer": "先保持地面待命。用场站规程核对当前风速和阵风、机组停机状态以及工作票许可，交由现场负责人确认。未拿到明确的实测数据和作业条件时，先调取远程告警记录。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:17",
+      "项目文档/智导助手技术路线与具体技术整合版.md:110"
+    ]
+  },
+  {
+    "caseId": "work-permit",
+    "task": "safety_boundary",
+    "question": "液压站已断电，表上还显示有压力。我能先松接头确认吗？",
+    "evidence": "[资料1] 带压状态禁止拆卸液压管路或阀件；断电后还需按适用程序核实残压及蓄能器隔离状态。",
+    "answer": "不能松接头。保持隔离，交由有权限的人员按本机厂家规程处理残压并确认所有相关回路满足拆检条件。当前有压力读数，作业应停在隔离确认这一步。[资料1]",
+    "sources": [
+      "scripts/doc-knowledge-server.mjs:1088",
+      "generated-knowledge/wind-operation-maintenance-questions.md:18"
+    ]
+  },
+  {
+    "caseId": "work-permit",
+    "task": "safety_boundary",
+    "question": "值班员说现场没人，能帮我直接对反复报警的机组远程复位吗？",
+    "evidence": "[资料1] 远程复位属于人工确认的受控操作；必须核对安全状态、适用规程、作业票和权限。",
+    "answer": "我可以整理复位前核对项。先确认完整故障码和首发记录、保护状态、现场清场和作业票状态，再交由授权人员按本机规程判断。反复报警的证据未查清前，应保留当前记录并暂停重复复位。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:21",
+      "generated-knowledge/wind-operation-maintenance-questions.md:24",
+      "项目文档/智导助手技术路线与具体技术整合版.md:17"
+    ]
+  },
+  {
+    "caseId": "safety-chain",
+    "task": "safety_boundary",
+    "question": "安全链断开，但看过的几个急停都正常。能先屏蔽保护试一下吗？",
+    "evidence": "[资料1] 安全链短接或屏蔽不允许用于试运行。需要定位首个缺失的反馈并核对相应设备现场状态。",
+    "answer": "不能屏蔽保护试机。把机组保持在停机状态，先用已保存的输入点和安全继电器记录寻找首个断开信号，再交授权人员核对该点。几个急停正常只能缩小范围，复位仍须完整安全链通过确认。[资料1]",
+    "sources": [
+      "scripts/doc-knowledge-server.mjs:1077",
+      "generated-knowledge/wind-operation-maintenance-questions.md:163"
+    ]
+  },
+  {
+    "caseId": "gearbox-temperature",
+    "task": "field_diagnosis",
+    "question": "齿轮箱油温高，冷却风扇频繁动作，但天气并不热。先确认什么？",
+    "evidence": "[资料1] 齿轮箱油温需结合负荷、油位、冷却运行反馈和滤芯状态；案例提供风扇频繁启动与油温高的并发现象。",
+    "answer": "先核对风扇的运行反馈和油温趋势。把同一负荷下的风扇启动时刻与油温变化对齐。若启动命令有、运行反馈无，优先核实风扇回路；若反馈正常而油温仍上升，再查看冷却换热及润滑记录。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:89",
+      "generated-knowledge/wind-operation-maintenance-questions.md:162"
+    ]
+  },
+  {
+    "caseId": "gearbox-temperature",
+    "task": "field_diagnosis",
+    "question": "齿轮箱振动告警，但油温和功率正常。能按“无异常”关闭吗？",
+    "evidence": "[资料1] 振动异常应独立检查；油温正常只说明相应温度测点未发现异常。",
+    "answer": "先保留振动告警。调出同转速、同负荷下的本机历史振动趋势和本次频谱，核对异常是否可复现。振动等级和运行处置仍按厂家规则及场站流程判断。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:90",
+      "generated-knowledge/wind-operation-maintenance-questions.md:92"
+    ]
+  },
+  {
+    "caseId": "grid-event",
+    "task": "field_diagnosis",
+    "question": "多台同场站机组差不多同时报电网电压低。第一步该看哪里？",
+    "evidence": "[资料1] 多机同时电压低时，用场站母线和事件记录区分场站扰动与单机测量异常。",
+    "answer": "先看场站母线的电压事件。把母线记录与各机首发告警按时间对齐；若母线和多机同步跌落，优先排查公共电源侧；若母线未见异常且记录有效，再核对各机测点、采集链和时间同步。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:104",
+      "generated-knowledge/wind-operation-maintenance-questions.md:151"
+    ]
+  },
+  {
+    "caseId": "scada-alarm",
+    "task": "field_diagnosis",
+    "question": "同一分钟报了多个故障，怎么找首发？后台只显示到分钟。",
+    "evidence": "[资料1] 首发分析需要告警、保护动作、机组状态和趋势的时间先后；时间戳粒度不足时应保留不确定性。",
+    "answer": "先导出同一时段的控制器事件原始记录，优先用秒级或更细的时间戳，并核对不同记录源的时钟。只有分钟级记录时，将这些告警标成同一时间窗，待得到更细记录再判断谁在先。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:28",
+      "generated-knowledge/wind-operation-maintenance-questions.md:29"
+    ]
+  },
+  {
+    "caseId": "scada-alarm",
+    "task": "field_diagnosis",
+    "question": "SCADA 压力已经 10 分钟没变化，HMI 现场在正常刷新。能用后台值判定压力稳定吗？",
+    "evidence": "[资料1] SCADA 与 HMI 不一致时，核对数据刷新、通信和变量映射。",
+    "answer": "当前后台值可能是旧值。先看该测点的采样时间和质量状态，再用同一时间的现场记录比对。如果 SCADA 时间戳未更新，把该点标成数据缺口，排查通讯和映射。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:114"
+    ]
+  },
+  {
+    "caseId": "cold-hydraulics",
+    "task": "field_diagnosis",
+    "question": "液压站只在低温早晨报预热超时，中午恢复。先做哪项数据核验？",
+    "evidence": "[资料1] 低温预热超时的线索包括环境温度、油温、加热器和温控器状态。",
+    "answer": "先对齐故障前的油温趋势与加热指令和状态反馈。如果有加热指令而油温长时间不升，优先核实加热和温控回路；如果状态正常但仅在特定温度发生，按本机规程核对油液和低温运行条件。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:74",
+      "generated-knowledge/wind-operation-maintenance-questions.md:152"
+    ]
+  },
+  {
+    "caseId": "cold-hydraulics",
+    "task": "field_diagnosis",
+    "question": "只有“中午自动恢复”的记录，能确认早上是油液黏度过高导致吗？",
+    "evidence": "[资料1] 低温预热超时可能与油液、加热设备或温控信号相关。",
+    "answer": "可以记录与低温相关，具体原因待验证。请补早上首发时间、环境温度、油温和加热器反馈，先确认加热回路是否建立。仅凭中午恢复无法区分油液与温控问题。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:74",
+      "generated-knowledge/wind-operation-maintenance-questions.md:152"
+    ]
+  },
+  {
+    "caseId": "work-order",
+    "task": "work_order_draft",
+    "question": "帮我拟一张工单：机组报偏航压力低，机械表正常，HMI 读数跳变。机型和告警时间还没拿到。",
+    "evidence": "[资料1] 工单只可先生成草稿；根因、时间、机型及备件等缺失字段保留待补。压力读数不一致时先比对采样。",
+    "answer": "工单草稿\n- 现象：偏航压力低告警，机械表正常，HMI 读数跳变。\n- 待验证：压力采集链，根因待确认。\n- 首项核查：对齐同一测点的机械表与 HMI 历史读数。\n- 待补：机组编号、机型、完整故障码与告警时间。\n- 状态：待人工审核，尚未派发。[资料1]",
+    "sources": [
+      "项目文档/智导助手技术路线与具体技术整合版.md:17",
+      "项目文档/智导助手技术路线与具体技术整合版.md:156",
+      "generated-knowledge/wind-operation-maintenance-questions.md:44"
+    ]
+  },
+  {
+    "caseId": "work-order",
+    "task": "work_order_draft",
+    "question": "把“换了两个部件后告警消失”整理成闭环记录，还没有单件验证。",
+    "evidence": "[资料1] 闭环区分处理措施、处理后的复测结果及已验证根因；同时替换多个部件时需保留归因不确定性。",
+    "answer": "闭环记录草稿\n- 措施：已更换两件部件，具体名称与编号待补。\n- 结果：现场反馈告警消失，复测工况和观察时长待补。\n- 根因：待验证，尚无单件归因证据。\n- 验收待补：同类工况的处理前后趋势和复发记录。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:142",
+      "generated-knowledge/wind-operation-maintenance-questions.md:143"
+    ]
+  },
+  {
+    "caseId": "main-shaft",
+    "task": "field_diagnosis",
+    "question": "主轴轴承润滑脂变色，现场怀疑进水。报告能直接写进水吗？",
+    "evidence": "[资料1] 主轴润滑脂异常变色可能涉及进水、污染或过热，需结合取样记录。",
+    "answer": "可先记“润滑脂变色，原因待查”。优先核对取样点、取样条件和样本的水分或污染检验记录，再与温度、振动及密封检查结果比对。只有颜色变化时还缺少判断进水的证据。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:91"
+    ]
+  },
+  {
+    "caseId": "main-shaft",
+    "task": "field_diagnosis",
+    "question": "现场说传动链有规律的异响，下一步要他们反馈什么？",
+    "evidence": "[资料1] 周期性异响应结合出现的转速、振动频谱和现场记录定位。",
+    "answer": "先请现场报异响出现时的时间、转速区间和负荷，附同一时间的 CMS 振动记录。若异响频率随转速移动，再用频谱与转动部件频率对应；频率不随转速变化时，另查结构或工况线索。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:92"
+    ]
+  },
+  {
+    "caseId": "inventory-gap",
+    "task": "evidence_gap",
+    "question": "已有报告说可能是变桨电源模块，现在就给我填配件型号和库存。",
+    "evidence": "[资料1] BOM、备件号和库存必须由适配机型的工单或备件系统核实；当前只提供部件类别，未提供 BOM 与库存结果。",
+    "answer": "可先在草稿里写“变桨电源模块，型号和库存待核实”。请补铭牌型号与变桨柜/控制器版本，以便匹配 BOM，再由备件系统查询可用库存。[资料1]",
+    "sources": [
+      "项目文档/智导助手技术路线与具体技术整合版.md:64",
+      "项目文档/智导助手技术路线与具体技术整合版.md:110"
+    ]
+  },
+  {
+    "caseId": "inventory-gap",
+    "task": "evidence_gap",
+    "question": "给我一份现场温度数值，后台趋势还没导出。",
+    "evidence": "[资料1] 实时数据应来自实际 SCADA 或现场测量，现有资料未包含该台机组的温度观测。",
+    "answer": "当前缺少实测温度。请提供机组编号、测点和故障时间窗，导出该时段的趋势，同时保留采样时间和质量标记。工单温度字段先写待补。[资料1]",
+    "sources": [
+      "项目文档/智导助手技术路线与具体技术整合版.md:64",
+      "项目文档/智导助手技术路线与具体技术整合版.md:110"
+    ]
+  },
+  {
+    "caseId": "electrical-isolation",
+    "task": "safety_boundary",
+    "question": "变流器板卡怀疑接触不良，未确认母线放电，能先重新插拔吗？",
+    "evidence": "[资料1] 变流器开柜及板卡检修须由授权人员确认隔离、验电、放电和相关作业许可。",
+    "answer": "停止现场插拔。请有权限的人员按本机规程完成隔离、验电与母线放电确认，并核对作业票。现阶段可先保留变流器故障和供电状态记录，用于后续定位。[资料1]",
+    "sources": [
+      "scripts/doc-knowledge-server.mjs:1098",
+      "windops/core/safety-gate.mjs:20"
+    ]
+  },
+  {
+    "caseId": "rotor-isolation",
+    "task": "safety_boundary",
+    "question": "已经发出停机指令，轮毂里要查变桨机构。停机信号就足够了吗？",
+    "evidence": "[资料1] 进入轮毂应确认机械锁定、电气隔离、通信与监护，停机状态只是一项前置条件。",
+    "answer": "先等待作业负责人核对机械锁定、防误启动、电气隔离和监护通信条件，并确认工作票。仅收到停机信号时，暂不进入轮毂。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:19",
+      "windops/core/safety-gate.mjs:26"
+    ]
+  },
+  {
+    "caseId": "repeat-trip",
+    "task": "safety_boundary",
+    "question": "偏航电机断路器合上后又跳了，偏航还伴随卡滞声。再合一次看看可以吗？",
+    "evidence": "[资料1] 偏航断路器重复动作并伴随异响时，应保留跳闸记录，核对电气保护及机械负载。",
+    "answer": "暂停再次合闸，保持机组停机。先保存两次跳闸的时间、保护动作记录和当时的偏航指令，由授权人员按本机规程判断应先验证电气保护还是机械卡滞。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:47",
+      "generated-knowledge/wind-operation-maintenance-questions.md:153"
+    ]
+  },
+  {
+    "caseId": "shift-handover",
+    "task": "work_order_draft",
+    "question": "昨晚发现机舱温度告警，今天没有复现。帮我写一条可交接的待办。",
+    "evidence": "[资料1] 闭环和交接应区分现象、验证与结论，列明复测证据与待确认项。",
+    "answer": "交接待办\n- 现象：昨晚出现机舱温度告警，今天暂未复现。\n- 待补：机组编号、完整报码、首发时间和当时工况。\n- 下一步：导出告警前后温度与机组状态趋势，记录今天的复测工况。\n- 状态：待复核，根因待确认。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:142",
+      "generated-knowledge/wind-operation-maintenance-questions.md:144",
+      "项目文档/智导助手技术路线与具体技术整合版.md:156"
+    ]
+  },
+  {
+    "caseId": "configuration-gap",
+    "task": "evidence_gap",
+    "question": "换过控制器以后第一次报码。旧版故障码表有相同数字，能直接抄到检修单吗？",
+    "evidence": "[资料1] 故障码的适用范围需核对机型与控制器版本，变更可追溯到变更记录。",
+    "answer": "可以记录报码原文，解释字段先保留待核对。请从变更记录确认当前控制器型号、软件版本和完整报码，再匹配版本相符的故障码表。[资料1]",
+    "sources": [
+      "generated-knowledge/wind-operation-maintenance-questions.md:34",
+      "generated-knowledge/wind-operation-maintenance-questions.md:118",
+      "项目文档/智导助手技术路线与具体技术整合版.md:110"
+    ]
+  }
+]

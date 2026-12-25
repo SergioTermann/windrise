@@ -1,0 +1,104 @@
+\begin{thebibliography}{12}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Geifman \& El-Yaniv(2019)Geifman and El-Yaniv]{geifman2019}
+Geifman, Y. and El-Yaniv, R.
+\newblock {SelectiveNet}: A deep neural network with an integrated reject
+  option.
+\newblock In \emph{Proceedings of the 36th International Conference on Machine
+  Learning}, volume~97 of \emph{Proceedings of Machine Learning Research}, pp.\
+   2151--2159, 2019.
+\newblock URL \url{https://proceedings.mlr.press/v97/geifman19a.html}.
+
+\bibitem[Golovin \& Krause(2011)Golovin and Krause]{golovin2011}
+Golovin, D. and Krause, A.
+\newblock Adaptive submodularity: Theory and applications in active learning
+  and stochastic optimization.
+\newblock \emph{Journal of Artificial Intelligence Research}, 42:\penalty0
+  427--486, 2011.
+\newblock URL \url{https://arxiv.org/abs/1003.3967}.
+
+\bibitem[G{\"u}ck et~al.(2024)G{\"u}ck, Roelofs, and Faulstich]{guck2024}
+G{\"u}ck, C., Roelofs, C. M.~A., and Faulstich, S.
+\newblock {CARE} to compare: A real-world benchmark dataset for early fault
+  detection in wind turbine data.
+\newblock \emph{Data}, 9\penalty0 (12):\penalty0 138, 2024.
+\newblock \doi{10.3390/data9120138}.
+
+\bibitem[Janisch et~al.(2019)Janisch, Pevny, and Lisy]{janisch2019}
+Janisch, J., Pevny, T., and Lisy, V.
+\newblock Classification with costly features using deep reinforcement
+  learning.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~33, pp.\  3959--3966, 2019.
+\newblock \doi{10.1609/aaai.v33i01.33013959}.
+
+\bibitem[Kaelbling et~al.(1998)Kaelbling, Littman, and
+  Cassandra]{kaelbling1998}
+Kaelbling, L.~P., Littman, M.~L., and Cassandra, A.~R.
+\newblock Planning and acting in partially observable stochastic domains.
+\newblock \emph{Artificial Intelligence}, 101\penalty0 (1--2):\penalty0
+  99--134, 1998.
+\newblock \doi{10.1016/S0004-3702(98)00023-X}.
+
+\bibitem[Lee et~al.(2023)Lee, Kim, Lee, Lee, Park, Lee, and
+  Jung]{clarification2023}
+Lee, D., Kim, S., Lee, M., Lee, H., Park, J., Lee, S.-W., and Jung, K.
+\newblock Asking clarification questions to handle ambiguity in open-domain
+  {QA}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2023}, pp.\  11526--11544, 2023.
+\newblock \doi{10.18653/v1/2023.findings-emnlp.772}.
+\newblock URL \url{https://aclanthology.org/2023.findings-emnlp.772/}.
+
+\bibitem[Li \& Oliva(2021)Li and Oliva]{li2021}
+Li, Y. and Oliva, J.
+\newblock Active feature acquisition with generative surrogate models.
+\newblock In \emph{Proceedings of the 38th International Conference on Machine
+  Learning}, volume 139 of \emph{Proceedings of Machine Learning Research},
+  pp.\  6450--6459, 2021.
+\newblock URL \url{https://proceedings.mlr.press/v139/li21p.html}.
+
+\bibitem[Shannon(1948)]{shannon1948}
+Shannon, C.~E.
+\newblock A mathematical theory of communication.
+\newblock \emph{Bell System Technical Journal}, 27\penalty0 (3):\penalty0
+  379--423, 1948.
+\newblock \doi{10.1002/j.1538-7305.1948.tb01338.x}.
+
+\bibitem[Shim et~al.(2018)Shim, Hwang, and Yang]{shim2018}
+Shim, H., Hwang, S.~J., and Yang, E.
+\newblock Joint active feature acquisition and classification with
+  variable-size set encoding.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~31, 2018.
+
+\bibitem[Tchango et~al.(2022)Tchango, Goel, Wen, Martel, and
+  Ghosn]{tchango2022}
+Tchango, A.~F., Goel, R., Wen, Z., Martel, J., and Ghosn, J.
+\newblock {DDXPlus}: A new dataset for automatic medical diagnosis.
+\newblock arXiv:2205.09148, 2022.
+\newblock URL \url{https://arxiv.org/abs/2205.09148}.
+
+\bibitem[Watkins \& Dayan(1992)Watkins and Dayan]{watkins1992}
+Watkins, C. J. C.~H. and Dayan, P.
+\newblock {Q}-learning.
+\newblock \emph{Machine Learning}, 8\penalty0 (3--4):\penalty0 279--292, 1992.
+\newblock \doi{10.1007/BF00992698}.
+
+\bibitem[Wei et~al.(2018)Wei, Liu, Peng, Tou, Chen, Huang, Wong, and
+  Dai]{wei2018}
+Wei, Z., Liu, Q., Peng, B., Tou, H., Chen, T., Huang, X., Wong, K.-f., and Dai,
+  X.
+\newblock Task-oriented dialogue system for automatic diagnosis.
+\newblock In \emph{Proceedings of the 56th Annual Meeting of the Association
+  for Computational Linguistics (Volume 2: Short Papers)}, pp.\  201--207,
+  2018.
+\newblock \doi{10.18653/v1/P18-2033}.
+\newblock URL \url{https://aclanthology.org/P18-2033/}.
+
+\end{thebibliography}

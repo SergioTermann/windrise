@@ -13,6 +13,8 @@ const SERVER = resolve(HERE, '../../scripts/doc-knowledge-server.mjs')
 const PORT = Number(process.env.WINDOPS_TEST_PORT || 8794)
 const BASE = `http://127.0.0.1:${PORT}`
 const REVIEW_POOL_PATH = join(tmpdir(), `windops-review-pool-api-${process.pid}.jsonl`)
+const CHAT_SESSION_DIR = join(tmpdir(), `windops-chat-api-${process.pid}`)
+const CHAT_PROJECT_MEMORY_PATH = join(CHAT_SESSION_DIR, 'project-memory.json')
 
 let child
 
@@ -42,12 +44,16 @@ async function postChat(body) {
 
 before(async () => {
   await rm(REVIEW_POOL_PATH, { force: true })
+  await rm(CHAT_SESSION_DIR, { recursive: true, force: true })
   child = spawn('node', [SERVER], {
     env: {
       ...process.env,
       DOC_KNOWLEDGE_PORT: String(PORT),
       WINDRISE_MEM0_ENABLED: '0',
+      WINDOPS_CAPTURE_TRAINING: '1',
       WINDOPS_REVIEW_POOL_PATH: REVIEW_POOL_PATH,
+      WINDRISE_CHAT_SESSION_DIR: CHAT_SESSION_DIR,
+      WINDRISE_CHAT_PROJECT_MEMORY_PATH: CHAT_PROJECT_MEMORY_PATH,
     },
     stdio: 'ignore',
   })
@@ -57,6 +63,7 @@ before(async () => {
 after(async () => {
   if (child) child.kill('SIGKILL')
   await rm(REVIEW_POOL_PATH, { force: true })
+  await rm(CHAT_SESSION_DIR, { recursive: true, force: true })
 })
 
 test('health 返回 mem0 状态', async () => {
@@ -68,6 +75,15 @@ test('health 返回 mem0 状态', async () => {
 test('闲聊不触发七层架构', async () => {
   const r = await postChat({ conversation_id: 'api-chitchat', message: '你好' })
   assert.equal(r.windops_architecture, null)
+})
+
+test('高歧义故障码缺少机型 → AEG 检索前澄清', async () => {
+  const r = await postChat({ conversation_id: 'api-aeg', message: '故障码100怎么处理' })
+  assert.equal(r.source, 'ambiguity_entropy_gate')
+  assert.match(r.answer, /补充.*机型|厂家|风场/)
+  assert.equal(r.windops_architecture.ambiguity_gate.decision, 'clarify_before_retrieval')
+  assert.equal(r.windops_architecture.llm_wiki.hit, 'blocked')
+  assert.equal(r.windops_architecture.planner.steps.find(step => step.id === 'retrieve_evidence').status, 'blocked_until_clarified')
 })
 
 test('高风险短接安全链 → 拦截并给安全决策', async () => {
@@ -104,13 +120,19 @@ test('跨轮记忆：追问继承风机/风场/系统', async () => {
 })
 
 test('⑦ 反馈层：WindOps 调用轨迹落库到审核池', async () => {
-  await postChat({ conversation_id: 'api-review-pool', message: '8号机安全链断开，能不能短接试运行' })
+  const message = '8号机安全链断开，能不能短接试运行'
+  const response = await postChat({ conversation_id: 'api-review-pool', message })
   const text = await readFile(REVIEW_POOL_PATH, 'utf8')
   const records = text.split('\n').filter(Boolean).map(line => JSON.parse(line))
   assert.ok(records.length >= 1)
-  const record = records.find(r => r.turbineId === 'WTG-008')
+  const record = records.find(r => r.conversationId === 'api-review-pool')
   assert.ok(record, 'expected a trace for WTG-008')
+  assert.equal(record.turbineId, 'WTG-008')
   assert.equal(record.governance, 'pending_review_pool')
   assert.equal(record.system, '安全链系统')
   assert.ok(Number.isFinite(record.recordedAt))
+  assert.match(record.trainingCandidate.reviewId, /^[a-f0-9]{64}$/)
+  assert.equal(record.trainingCandidate.prompt.at(-1).content, message)
+  assert.equal(record.trainingCandidate.answer, response.answer)
+  assert.equal(record.trainingCandidate.eligibleForSft, false)
 })

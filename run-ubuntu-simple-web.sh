@@ -4,6 +4,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+BUNDLED_NODE_DIR="$SCRIPT_DIR/runtime/node/bin"
+if [[ -x "$BUNDLED_NODE_DIR/node" ]]; then
+  export PATH="$BUNDLED_NODE_DIR:$PATH"
+fi
+
 if [[ -f "$SCRIPT_DIR/.env" ]]; then
   while IFS='=' read -r key value; do
     [[ -z "$key" || "$key" == \#* ]] && continue

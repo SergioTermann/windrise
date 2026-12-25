@@ -15,8 +15,14 @@ import {
   buildWindOpsArchitectureContext,
   buildWindOpsArchitecturePayload,
   buildWindOpsSystemInstruction,
+  buildAmbiguityClarificationAnswer,
+  applyGroundingSuitabilityLine,
   isWindOpsDomainQuery,
 } from '../windops/index.mjs'
+import { buildTrainingCandidate } from '../windops/training/candidate.mjs'
+import { readDefaultFaultIndexRecords } from '../windops/core/ambiguity-entropy-gate.mjs'
+import { createAgenticReplayDemo } from '../windops/training/agentic-rl-demo.mjs'
+import { buildReplayDataset } from '../windops/training/agentic-rl-environment.mjs'
 
 const execFileAsync = promisify(execFile)
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -59,12 +65,14 @@ const llmWikiSemanticCache = createSemanticCache()
 // ⑦ 反馈层 审核池：每轮 WindOps 调用轨迹落库，供复盘/质检治理。
 const WINDOPS_REVIEW_POOL_PATH = process.env.WINDOPS_REVIEW_POOL_PATH || join(OUT_DIR, 'windops-review-pool.jsonl')
 const windopsReviewPool = createReviewPool({ path: WINDOPS_REVIEW_POOL_PATH })
+const captureTrainingCandidates = process.env.WINDOPS_CAPTURE_TRAINING === '1'
 
 await mkdir(UPLOAD_DIR, { recursive: true })
 await mkdir(OUT_DIR, { recursive: true })
 await mkdir(CHAT_SESSION_DIR, { recursive: true })
 
 let projectChatMemory = await loadProjectChatMemory()
+let agenticReplayDemo
 
 const server = createServer(async (req, res) => {
   try {
@@ -80,6 +88,23 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/graph-report') {
       return sendGraphReportPage(res)
+    }
+    if (req.method === 'GET' && url.pathname === '/agentic-rl') {
+      return serveRootFile('windops/training/agentic-rl.html', res)
+    }
+    if (url.pathname === '/api/agentic-rl') {
+      if (!agenticReplayDemo) agenticReplayDemo = createAgenticReplayDemo(buildReplayDataset(readDefaultFaultIndexRecords(), 42))
+      if (req.method === 'GET') return sendJson(res, await agenticReplayDemo.options())
+      if (req.method === 'POST') {
+        let input
+        try {
+          input = JSON.parse((await readRequestBody(req, 4096)).toString('utf8'))
+        } catch {
+          return sendText(res, 400, '无效的回放请求。')
+        }
+        const output = await agenticReplayDemo.replay(input)
+        return output.error ? sendText(res, 400, output.error) : sendJson(res, output)
+      }
     }
     if (req.method === 'GET' && url.pathname === '/api/admin/prompt-qa') {
       return sendJson(res, {
@@ -293,36 +318,29 @@ async function handleChat(req, res) {
   const architectureSeed = buildServiceWindOpsArchitecture(message, session)
   const hazardAnswer = highRiskOperationGuardrail(message, reasoning)
   if (hazardAnswer) {
-    const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, hazardAnswer, architectureSeed)
-    await rememberChatTurn(conversationId, session, message, hazardAnswer, reasoning, windopsArchitecture)
-    return sendJson(res, {
-      answer: hazardAnswer,
-      conversation_id: conversationId,
+    return sendGroundedChatAnswer(res, { conversationId, session, message, answer: hazardAnswer, reasoning, architectureSeed })
+  }
+  const ambiguitySeed = architectureSeed || explicitFaultCodeArchitectureSeed(message, session)
+  const ambiguityAnswer = ambiguityClarificationAnswer(ambiguitySeed)
+  if (ambiguityAnswer) {
+    return sendGroundedChatAnswer(res, {
+      conversationId,
+      session,
+      message,
+      answer: ambiguityAnswer,
       reasoning,
-      windops_architecture: windopsArchitecture,
+      architectureSeed: ambiguitySeed,
+      source: 'ambiguity_entropy_gate',
     })
   }
   const generalAnswer = deterministicGeneralConversationAnswer(message, session)
   if (generalAnswer) {
     const answer = prepareChatAnswer(message, generalAnswer, reasoning, { mode: 'general', session })
-    const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, answer, architectureSeed)
-    await rememberChatTurn(conversationId, session, message, answer, reasoning, windopsArchitecture)
-    return sendJson(res, {
-      answer,
-      conversation_id: conversationId,
-      reasoning,
-      windops_architecture: windopsArchitecture,
-    })
+    return sendGroundedChatAnswer(res, { conversationId, session, message, answer, reasoning, architectureSeed })
   }
   const pdfAnswer = deterministicPdfQaAnswer(message)
   if (pdfAnswer) {
-    await rememberChatTurn(conversationId, session, message, pdfAnswer, null)
-    return sendJson(res, {
-      answer: pdfAnswer,
-      conversation_id: conversationId,
-      reasoning: null,
-      source: 'pdf_qa',
-    })
+    return sendGroundedChatAnswer(res, { conversationId, session, message, answer: pdfAnswer, reasoning: null, source: 'pdf_qa' })
   }
   if (isExplicitFaultCodeKnowledgeQuery(message)) {
     // L1 语义缓存：按故障签名命中；未命中再走 LLMWiki 检索并回填。
@@ -335,13 +353,13 @@ async function handleChat(req, res) {
     }
     if (knowledgeAnswer) {
       const answer = prepareChatAnswer(message, knowledgeAnswer, reasoning, { mode: 'field', session })
-      const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, answer, architectureSeed)
-      await rememberChatTurn(conversationId, session, message, answer, reasoning, windopsArchitecture)
-      return sendJson(res, {
+      return sendGroundedChatAnswer(res, {
+        conversationId,
+        session,
+        message,
         answer,
-        conversation_id: conversationId,
         reasoning,
-        windops_architecture: windopsArchitecture,
+        architectureSeed,
         source: cached ? 'l1_semantic_cache' : 'llmwiki',
       })
     }
@@ -351,14 +369,7 @@ async function handleChat(req, res) {
     : ''
   if (contextualAnswer) {
     const answer = prepareChatAnswer(message, contextualAnswer, reasoning, { mode: 'field', session })
-    const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, answer, architectureSeed)
-    await rememberChatTurn(conversationId, session, message, answer, reasoning, windopsArchitecture)
-    return sendJson(res, {
-      answer,
-      conversation_id: conversationId,
-      reasoning,
-      windops_architecture: windopsArchitecture,
-    })
+    return sendGroundedChatAnswer(res, { conversationId, session, message, answer, reasoning, architectureSeed })
   }
 
   const chatRequest = buildConversationRequest(message, session)
@@ -374,14 +385,7 @@ async function handleChat(req, res) {
       throw new Error('Windrise returned no usable field answer')
     }
     answer = prepareChatAnswer(message, answer, reasoning, { mode: chatRequest.mode, session })
-    const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, answer, architectureSeed)
-    await rememberChatTurn(conversationId, session, message, answer, reasoning, windopsArchitecture)
-    sendJson(res, {
-      answer,
-      conversation_id: conversationId,
-      reasoning,
-      windops_architecture: windopsArchitecture,
-    })
+    await sendGroundedChatAnswer(res, { conversationId, session, message, answer, reasoning, architectureSeed })
   } catch (error) {
     console.warn(`Chat request failed in ${chatRequest.mode} mode: ${error.message}`)
     const output = cleanWindriseOutput(`${error.stdout || ''}\n${error.stderr || ''}`)
@@ -389,17 +393,35 @@ async function handleChat(req, res) {
       ? output
         : chatRequest.mode === 'general'
           ? buildGeneralChatFallback(message, session)
-          : buildUnclearAnswerFallback(message, session)
+            : buildUnclearAnswerFallback(message, session)
     const preparedAnswer = prepareChatAnswer(message, answer, reasoning, { mode: chatRequest.mode, session })
-    const windopsArchitecture = buildServiceWindOpsArchitecture(message, session, preparedAnswer, architectureSeed)
-    await rememberChatTurn(conversationId, session, message, preparedAnswer, reasoning, windopsArchitecture)
-    sendJson(res, {
-      answer: preparedAnswer,
-      conversation_id: conversationId,
-      reasoning,
-      windops_architecture: windopsArchitecture,
-    })
+    await sendGroundedChatAnswer(res, { conversationId, session, message, answer: preparedAnswer, reasoning, architectureSeed })
   }
+}
+
+async function sendGroundedChatAnswer(res, {
+  conversationId,
+  session,
+  message,
+  answer,
+  reasoning = null,
+  architectureSeed = null,
+  source = '',
+}) {
+  let windopsArchitecture = buildServiceWindOpsArchitecture(message, session, answer, architectureSeed)
+  let finalAnswer = applyGroundingSuitabilityLine(answer, windopsArchitecture?.grounding)
+  if (finalAnswer !== answer) {
+    windopsArchitecture = buildServiceWindOpsArchitecture(message, session, finalAnswer, architectureSeed)
+  }
+  await rememberChatTurn(conversationId, session, message, finalAnswer, reasoning, windopsArchitecture)
+  const payload = {
+    answer: finalAnswer,
+    conversation_id: conversationId,
+    reasoning,
+    windops_architecture: windopsArchitecture,
+  }
+  if (source) payload.source = source
+  return sendJson(res, payload)
 }
 
 function shouldUseDeterministicKnowledgeAnswer(message, session) {
@@ -600,6 +622,7 @@ async function getChatSession(conversationId) {
 }
 
 async function rememberChatTurn(conversationId, session, userMessage, assistantAnswer, reasoning = null, windopsArchitecture = null) {
+  const trainingHistory = captureTrainingCandidates ? recentChatMessages(session, 4) : []
   session.updatedAt = Date.now()
   updateChatMemory(session, userMessage, assistantAnswer)
   if (reasoning?.case?.id) session.lastReasoningRoute = normalizeReasoningRoute(reasoning)
@@ -623,6 +646,18 @@ async function rememberChatTurn(conversationId, session, userMessage, assistantA
       turbineId: windopsArchitecture.case?.turbineId || windopsArchitecture.trace.turbineId,
       system: windopsArchitecture.case?.system || windopsArchitecture.trace.system,
       conversationId,
+    }
+    if (captureTrainingCandidates) {
+      try {
+        traceRecord.trainingCandidate = buildTrainingCandidate({
+          query: userMessage,
+          answer: assistantAnswer,
+          architecture: windopsArchitecture,
+          history: trainingHistory,
+        })
+      } catch (error) {
+        console.warn(`WindOps training candidate export failed: ${error.message}`)
+      }
     }
     await windopsReviewPool.append(traceRecord).catch(error =>
       console.warn(`WindOps review-pool append failed: ${error.message}`),
@@ -734,9 +769,40 @@ function normalizeWindOpsArchitecture(value) {
       safetySignals: Array.isArray(caseInfo.safetySignals) ? caseInfo.safetySignals.map(item => String(item || '')).filter(Boolean) : [],
       missing: Array.isArray(caseInfo.missing) ? caseInfo.missing.map(item => String(item || '')).filter(Boolean) : [],
       confidence: Number.isFinite(caseInfo.confidence) ? caseInfo.confidence : 0,
+      queryRewrite: caseInfo.queryRewrite && typeof caseInfo.queryRewrite === 'object'
+        ? {
+            version: String(caseInfo.queryRewrite.version || ''),
+            status: String(caseInfo.queryRewrite.status || ''),
+            rewrittenQuery: String(caseInfo.queryRewrite.rewrittenQuery || '').slice(0, 240),
+            missingSlots: Array.isArray(caseInfo.queryRewrite.missingSlots) ? caseInfo.queryRewrite.missingSlots.map(item => String(item || '')).filter(Boolean) : [],
+            quality: caseInfo.queryRewrite.quality && typeof caseInfo.queryRewrite.quality === 'object'
+              ? {
+                  slotCoverage: Number.isFinite(caseInfo.queryRewrite.quality.slotCoverage) ? caseInfo.queryRewrite.quality.slotCoverage : null,
+                  slotConfidence: Number.isFinite(caseInfo.queryRewrite.quality.slotConfidence) ? caseInfo.queryRewrite.quality.slotConfidence : null,
+                }
+              : null,
+          }
+        : null,
     },
+    ambiguity_gate: value.ambiguity_gate && typeof value.ambiguity_gate === 'object'
+      ? {
+          decision: String(value.ambiguity_gate.decision || ''),
+          code: String(value.ambiguity_gate.code || ''),
+          entropy: Number.isFinite(value.ambiguity_gate.entropy) ? value.ambiguity_gate.entropy : 0,
+          reason: String(value.ambiguity_gate.reason || ''),
+        }
+      : null,
     planner: value.planner && typeof value.planner === 'object' ? value.planner : null,
     safety_gate: value.safety_gate && typeof value.safety_gate === 'object' ? value.safety_gate : null,
+    grounding: value.grounding && typeof value.grounding === 'object'
+      ? {
+          status: String(value.grounding.status || ''),
+          decision: String(value.grounding.decision || ''),
+          evidenceCount: Number.isFinite(value.grounding.evidenceCount) ? value.grounding.evidenceCount : 0,
+          sourceIds: Array.isArray(value.grounding.sourceIds) ? value.grounding.sourceIds.map(item => String(item || '')).filter(Boolean) : [],
+          suitabilityLine: String(value.grounding.suitabilityLine || ''),
+        }
+      : null,
     feedback_loop: value.feedback_loop && typeof value.feedback_loop === 'object' ? value.feedback_loop : null,
   }
 }
@@ -834,13 +900,36 @@ function buildServiceWindOpsArchitecture(message, session = null, answer = '', s
     const nextPayload = buildWindOpsArchitecturePayload(message, windOpsContextFromSession(session), answer)
     return {
       ...inheritedSeed,
+      grounding: nextPayload.grounding,
       feedback_loop: alignFeedbackLoopToCase(nextPayload.feedback_loop, inheritedSeed.case),
+      trace: alignTraceToCase(nextPayload.trace, inheritedSeed.case),
     }
   }
   return inheritWindOpsArchitecture(
     buildWindOpsArchitecturePayload(message, windOpsContextFromSession(session), answer),
     session,
   )
+}
+
+function alignTraceToCase(trace, caseInfo = null) {
+  if (!trace || !caseInfo) return trace
+  return {
+    ...trace,
+    caseId: caseInfo.id || trace.caseId,
+    turbineId: caseInfo.turbineId || trace.turbineId,
+    system: caseInfo.system || trace.system,
+  }
+}
+
+function explicitFaultCodeArchitectureSeed(message, session = null) {
+  if (!isExplicitFaultCodeKnowledgeQuery(message)) return null
+  return buildWindOpsArchitecturePayload(message, windOpsContextFromSession(session))
+}
+
+function ambiguityClarificationAnswer(architecture = null) {
+  const gate = architecture?.ambiguity_gate
+  if (gate?.decision !== 'clarify_before_retrieval') return ''
+  return buildAmbiguityClarificationAnswer(gate)
 }
 
 function alignFeedbackLoopToCase(feedbackLoop, caseInfo = null) {
@@ -874,11 +963,17 @@ function buildServiceWindOpsPromptContext(message, session = null) {
   return [
     'WindOps 七层架构上下文：',
     `- 结构化 Case：风机=${architecture.case.turbineId}；风场=${architecture.case.windFarmName || architecture.case.windFarmId}；系统=${architecture.case.system}；部件=${architecture.case.component}；故障码=${architecture.case.faultCode}；时间窗=${architecture.case.timeWindow}；缺失=${architecture.case.missing?.length ? architecture.case.missing.join('、') : '无明显缺口'}；置信度=${architecture.case.confidence}。`,
+    architecture.ambiguity_gate
+      ? `- AEG歧义门控：${architecture.ambiguity_gate.decision}；H=${architecture.ambiguity_gate.entropy}；原因=${architecture.ambiguity_gate.reason || 'n/a'}。`
+      : '',
+    architecture.case.queryRewrite
+      ? `- Query改写：${architecture.case.queryRewrite.status}；版本=${architecture.case.queryRewrite.version || 'n/a'}；槽位覆盖=${architecture.case.queryRewrite.quality?.slotCoverage ?? 'n/a'}；缺失=${architecture.case.queryRewrite.missingSlots?.length ? architecture.case.queryRewrite.missingSlots.join('、') : '无'}。`
+      : '',
     `- Planner：${architecture.planner?.steps?.map(step => `${step.title}[${step.status}]`).join(' -> ') || '待生成'}。`,
     `- Safety Gate：${architecture.safety_gate?.decision || '待判定'}；校验项=${architecture.safety_gate?.requiredChecks?.join('；') || '待补充'}。`,
     '- 证据分级：厂家手册/故障码表 > 场站SOP > 专家规则 > 已关闭历史工单 > 未验证经验。',
     '- 反馈闭环：工单关闭后沉淀根因、措施、备件、复发率和专家复核；临时限电/临时旁路/短期天气影响设置 TTL。',
-  ].join('\n')
+  ].filter(Boolean).join('\n')
 }
 
 function inheritWindOpsArchitecture(architecture, session = null) {
@@ -3937,13 +4032,13 @@ function normalizeWindrisePrompt(message) {
     .trim()
 }
 
-async function readRequestBody(req) {
+async function readRequestBody(req, maxBytes = MAX_UPLOAD_BYTES) {
   const chunks = []
   let total = 0
   for await (const chunk of req) {
     total += chunk.length
-    if (total > MAX_UPLOAD_BYTES) {
-      throw new Error(`Upload exceeds limit: ${MAX_UPLOAD_BYTES} bytes`)
+    if (total > maxBytes) {
+      throw new Error(`Upload exceeds limit: ${maxBytes} bytes`)
     }
     chunks.push(chunk)
   }

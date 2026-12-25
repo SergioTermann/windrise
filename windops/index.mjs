@@ -22,10 +22,17 @@ export { routeWindOpsIntent, WIND_OPS_INTENTS } from './business/intent-router.m
 export {
   extractTurbineId,
   extractFaultCode,
+  extractTurbineModels,
   extractTimeWindow,
   extractOperatingSignals,
   extractSafetySignals,
 } from './data/fault-query-rewriter.mjs'
+export {
+  buildQueryRewriteAudit,
+  summarizeQueryRewriteForTrace,
+  WINDOPS_REWRITE_VERSION,
+  WINDOPS_REWRITE_MODEL,
+} from './data/query-rewrite-audit.mjs'
 export { buildWindOpsCase } from './data/case-builder.mjs'
 export { normalizeTerms, TERM_SYNONYMS, VENDOR_TERMS } from './data/term-map.mjs'
 
@@ -46,6 +53,23 @@ export { buildWindOpsPlanner, EVIDENCE_PRIORITY } from './core/planner.mjs'
 export { buildWindOpsSafetyGate } from './core/safety-gate.mjs'
 export { createLlmWiki } from './core/llm-wiki.mjs'
 export { SEED_WIKI_DOCUMENTS, SEED_KNOWLEDGE_GRAPH } from './core/knowledge-seed.mjs'
+export {
+  buildAmbiguityEntropyGate,
+  buildAmbiguityClarificationAnswer,
+  buildFaultAmbiguityIndex,
+  getDefaultFaultAmbiguityIndex,
+  readDefaultFaultIndexRecords,
+} from './core/ambiguity-entropy-gate.mjs'
+export {
+  validateWindOpsGrounding,
+  applyGroundingSuitabilityLine,
+  summarizeGroundingForTrace,
+} from './core/grounding-validator.mjs'
+export {
+  buildRequiredToolList,
+  auditRequiredToolCoverage,
+  WINDOPS_REQUIRED_TOOL_LIST_VERSION,
+} from './core/required-tool-list.mjs'
 export {
   WIND_OPS_ARCHITECTURE_LAYERS,
   runWindOpsAgent,
@@ -68,6 +92,7 @@ export {
   safetyRequired,
   applyFallbackStrategy,
   ToolTimeoutError,
+  WINDOPS_TOOL_SCHEMA_VERSION,
 } from './tools/executor.mjs'
 export { createMockConnectors } from './tools/mock-connectors.mjs'
 
@@ -86,4 +111,19 @@ export { buildWindOpsFeedbackLoop, extractFeedbackItems } from './feedback/feedb
 export { createKnowledgeFlywheel, isVerifiedForCache } from './feedback/knowledge-flywheel.mjs'
 export { buildWindOpsTrace } from './feedback/trace-logger.mjs'
 export { createReviewPool } from './feedback/review-pool.mjs'
+export { evaluateWindOpsQualityGate, WINDOPS_QUALITY_GATE_VERSION } from './feedback/quality-gate.mjs'
+export { exportWindOpsTrainingSamples, WINDOPS_SAMPLE_VERSION } from './feedback/training-exporter.mjs'
+export {
+  buildWindOpsVersionBinding,
+  WINDOPS_REWARD_VERSION,
+  WINDOPS_RUBRIC_VERSION,
+  WINDOPS_PENALTY_VERSION,
+  WINDOPS_PROMPT_VERSION,
+  WINDOPS_KNOWLEDGE_VERSION,
+} from './feedback/governance-versions.mjs'
+export {
+  redactWindOpsText,
+  redactWindOpsPayload,
+  WINDOPS_REDACTION_VERSION,
+} from './feedback/redaction.mjs'
 export { summarizeKpi } from './feedback/kpi.mjs'

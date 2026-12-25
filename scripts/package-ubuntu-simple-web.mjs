@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { execFile } from 'node:child_process'
-import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { cp, mkdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +10,7 @@ import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 const root = fileURLToPath(new URL('..', import.meta.url))
+const nodeDistBaseUrl = 'https://nodejs.org/dist/latest-v22.x'
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '_')
 const defaultOut = join(root, 'offline-dist', `windrise-ubuntu-simple-web-${stamp}`)
 const outDir = resolve(process.argv[2] || defaultOut)
@@ -16,13 +18,13 @@ const outDir = resolve(process.argv[2] || defaultOut)
 const entries = [
   'package.json',
   'package-lock.json',
-  '.env',
   'README.md',
   'simple_home.html',
   'logo.png',
   '主页.png',
   'run-ubuntu-simple-web.sh',
   'dist',
+  'windops',
   'scripts',
   'bin',
   'types',
@@ -53,8 +55,15 @@ for (const entry of entries) {
   copied.push(entry)
 }
 
+await writeFile(join(outDir, '.env'), ubuntuEnvTemplate(), 'utf8')
+await writeFile(join(outDir, '.env.example'), ubuntuEnvTemplate(), 'utf8')
+copied.push('.env (template)', '.env.example')
+
 await installLinuxNodeModules(outDir)
 copied.push('node_modules (linux-x64)')
+
+await installLinuxNodeRuntime(outDir)
+copied.push('runtime/node (linux-x64)')
 
 await mkdir(join(outDir, 'bin'), { recursive: true })
 await writeFile(join(outDir, 'bin', 'windrise-bash'), windriseBashEntry(), 'utf8')
@@ -106,6 +115,40 @@ async function installLinuxNodeModules(packageDir) {
   await assertLinuxDependency(packageDir, 'node_modules/@img/sharp-libvips-linux-x64')
 }
 
+async function installLinuxNodeRuntime(packageDir) {
+  console.log('Installing Linux x64 Node.js runtime into package...')
+  const runtimeDir = join(packageDir, 'runtime')
+  await rm(runtimeDir, { recursive: true, force: true })
+  await mkdir(runtimeDir, { recursive: true })
+
+  const { stdout: shasums } = await execFileAsync('curl', ['-fsSL', `${nodeDistBaseUrl}/SHASUMS256.txt`], {
+    maxBuffer: 5 * 1024 * 1024,
+  })
+  const line = String(shasums)
+    .split(/\r?\n/)
+    .find(item => /\s+node-v22\.\d+\.\d+-linux-x64\.tar\.xz$/.test(item))
+  if (!line) throw new Error('Could not resolve latest Node.js 22 linux-x64 tarball')
+  const [expectedSha256, fileName] = line.trim().split(/\s+/)
+  const tarPath = join(runtimeDir, fileName)
+
+  await execFileAsync('curl', ['-fsSL', '-o', tarPath, `${nodeDistBaseUrl}/${fileName}`], {
+    maxBuffer: 5 * 1024 * 1024,
+  })
+  const actualSha256 = createHash('sha256').update(await readFile(tarPath)).digest('hex')
+  if (actualSha256 !== expectedSha256) {
+    throw new Error(`Node.js runtime checksum mismatch for ${fileName}`)
+  }
+
+  await execFileAsync('tar', ['-xJf', tarPath, '-C', runtimeDir], {
+    maxBuffer: 20 * 1024 * 1024,
+  })
+  await rename(join(runtimeDir, fileName.replace(/\.tar\.xz$/, '')), join(runtimeDir, 'node'))
+  await unlink(tarPath)
+  if (!existsSync(join(runtimeDir, 'node', 'bin', 'node'))) {
+    throw new Error('Bundled Node.js runtime missing runtime/node/bin/node')
+  }
+}
+
 async function assertLinuxDependency(packageDir, relPath) {
   if (!existsSync(join(packageDir, relPath))) {
     throw new Error(`Ubuntu dependency missing after npm ci: ${relPath}`)
@@ -149,10 +192,9 @@ http://127.0.0.1:5001/admin
 ## 前提
 
 - Ubuntu x86_64
-- Node.js 22 LTS 或更高版本，包含 npm
 - 已配置 SiliconFlow API Key，或其他 OpenAI Compatible 模型服务
 
-部署包已预装 Ubuntu x64 的 Node.js 依赖，包括 esbuild、sharp 和 libvips。首次启动仍会检查依赖；如果依赖缺失，脚本会自动执行：
+部署包已内置 Linux x64 Node.js 22 LTS runtime，并预装 Ubuntu x64 的 Node.js 依赖，包括 esbuild、sharp 和 libvips。启动脚本会优先使用随包 Node/npm；首次启动仍会检查依赖，如果依赖缺失，脚本会自动执行：
 
 \`\`\`bash
 npm ci
@@ -201,6 +243,19 @@ bin/windrise-bash "303804是什么故障，怎么处理"
 `
 }
 
+function ubuntuEnvTemplate() {
+  return `# Windrise Ubuntu deployment environment
+ANTHROPIC_MODEL_PROVIDER=siliconflow
+SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+SILICONFLOW_MODEL=Qwen/Qwen3.6-35B-A3B
+SILICONFLOW_API_KEY=
+DOC_KNOWLEDGE_HOST=0.0.0.0
+DOC_KNOWLEDGE_PORT=5001
+MAX_THINKING_TOKENS=0
+WINDRISE_ENABLE_THINKING=0
+`
+}
+
 function windriseBashEntry() {
   return `#!/usr/bin/env bash
 set -euo pipefail
@@ -209,6 +264,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 RUNNER="$ROOT/scripts/run-lmstudio-claude.mjs"
 CHAT="$ROOT/scripts/windrise-chat.mjs"
+BUNDLED_NODE_DIR="$ROOT/runtime/node/bin"
+
+if [[ -x "$BUNDLED_NODE_DIR/node" ]]; then
+  export PATH="$BUNDLED_NODE_DIR:$PATH"
+fi
 
 if [[ -n "\${LLMWIKI_PROJECT:-}" ]]; then
   export LLMWIKI_PROJECT

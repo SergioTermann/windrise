@@ -1,0 +1,4 @@
+torch>=2.6,<3
+transformers==4.57.6
+trl==0.24.0
+peft==0.17.1

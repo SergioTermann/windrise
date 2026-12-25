@@ -20,10 +20,11 @@ export function extractWindFarmId(text) {
 export function extractFaultCode(text) {
   const value = String(text || '')
   const patterns = [
+    /(?:故障码|故障代码|报码|报警码|告警码|代码)[^A-Za-z0-9]{0,8}([A-Za-z]{1,4}[_-]?\d{2,8}(?:\.\d{1,4})?(?:-[A-Za-z0-9]+)?)/i,
+    /(?:故障码|故障代码|报码|报警码|告警码|代码)[^0-9]{0,8}(\d{2,8}(?:\.\d{1,4})?)/i,
     /\bT[_-]?\d{2,8}\b/i,
     /\bYX\d{2,8}\b/i,
     /\b[A-Z]{1,4}[_-]?\d{2,8}(?:\.\d{1,4})?(?:-[A-Z0-9]+)?\b/i,
-    /(?:故障码|故障代码|报码|报警码|告警码|代码)[^A-Za-z0-9]{0,8}([A-Za-z]{0,4}[_-]?\d{2,8}(?:\.\d{1,4})?(?:-[A-Za-z0-9]+)?)/i,
     /\b\d{3,8}\b/,
   ]
   for (const pattern of patterns) {
@@ -32,6 +33,30 @@ export function extractFaultCode(text) {
     if (raw) return raw.replace(/\s+/g, '').toUpperCase()
   }
   return ''
+}
+
+export function extractTurbineModels(text) {
+  const value = String(text || '')
+  const models = []
+  const patterns = [
+    /(?:机型|型号)[:：]?\s*([A-Za-z0-9_.\/()-]{2,32}(?:\s*[A-Za-z0-9_.\/()-]{1,24})?)/gi,
+    /\bHW\dS\d{3,4}(?:\(\d+\))?\b/gi,
+    /\b(?:HW|GW|WD|SL|SE|SI|MY|MYSE|EN|XE|CWT|SEC|EW|HN)\s*[-_/]?\s*\d{2,4}(?:[-_/][A-Z0-9.()]{1,16}){0,3}\b/gi,
+    /\b[A-Z]{1,5}\d{2,4}[-_/][A-Z0-9.()]{2,18}\b/gi,
+    /\b\d+(?:\.\d+)?\s*MW\b/gi,
+  ]
+  for (const pattern of patterns) {
+    for (const match of value.matchAll(pattern)) {
+      const raw = (match[1] || match[0] || '').trim()
+      const model = raw
+        .replace(/^(故障码|故障代码|报警码|告警码|代码)\s*/i, '')
+        .replace(/\s+/g, '')
+      if (model && model.length >= 2 && model.length <= 48 && !/^\d{2,8}$/.test(model)) {
+        models.push(model)
+      }
+    }
+  }
+  return [...new Set(models)]
 }
 
 export function extractTimeWindow(text) {

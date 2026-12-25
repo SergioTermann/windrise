@@ -1,0 +1,50 @@
+This is BibTeX, Version 0.99e
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: windrise-agentic-rl-icml.aux
+Reallocating 'name_of_file' (item size: 1) to 9 items.
+The style file: icml2027.bst
+Reallocating 'name_of_file' (item size: 1) to 11 items.
+Database file #1: references.bib
+Warning--can't use both volume and number fields in janisch2019
+You've used 12 entries,
+            2773 wiz_defined-function locations,
+            688 strings with 7671 characters,
+and the built_in function-call counts, 7132 in all, are:
+= -- 664
+> -- 403
+< -- 14
++ -- 135
+- -- 123
+* -- 596
+:= -- 1037
+add.period$ -- 49
+call.type$ -- 12
+change.case$ -- 77
+chr.to.int$ -- 12
+cite$ -- 25
+duplicate$ -- 317
+empty$ -- 556
+format.name$ -- 143
+if$ -- 1537
+int.to.chr$ -- 1
+int.to.str$ -- 1
+missing$ -- 11
+newline$ -- 81
+num.names$ -- 48
+pop$ -- 145
+preamble$ -- 1
+purify$ -- 65
+quote$ -- 0
+skip$ -- 276
+stack$ -- 0
+substring$ -- 330
+swap$ -- 80
+text.length$ -- 9
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 132
+warning$ -- 1
+while$ -- 60
+width$ -- 0
+write$ -- 191
+(There was 1 warning)

@@ -100,10 +100,12 @@ function tag(hit, channel) {
 // 按 Case 的部件/故障码对齐证据适用条件：
 // - 同故障码强加权、同部件加权（图谱证据视为已按部件对齐，不降权）；
 // - 部件冲突（双方部件已知且不同）降权；
+// - 机型/厂家已知时，范围匹配证据加权，明确跨机型/跨厂家证据降权；
 // - 只要存在“同码/同部件”的在案证据，就剔除部件冲突且非同码的明显不适用文档。
 function applyApplicability(caseInfo, candidates) {
   const knownFault = caseInfo.faultCode && caseInfo.faultCode !== '待补充' ? caseInfo.faultCode : null
   const caseComponents = [caseInfo.component, caseInfo.system].filter(v => v && v !== '待识别')
+  const scope = buildScope(caseInfo)
   const scored = candidates.map(item => {
     const doc = item.doc || {}
     const isGraph = item.via.includes('graph')
@@ -111,18 +113,77 @@ function applyApplicability(caseInfo, candidates) {
     const componentMatch = doc.component && caseComponents.some(c => c === doc.component)
     const componentConflict =
       !isGraph && doc.component && caseComponents.length > 0 && !caseComponents.some(c => c === doc.component)
+    const scopeEval = evaluateScope(scope, doc)
     let factor = 1
     if (faultMatch) factor *= 1.6
     if (componentMatch) factor *= 1.3
+    if (scopeEval.match) factor *= 1.35
     if (componentConflict && !faultMatch) factor *= 0.4
-    return { ...item, score: round(item.score * factor), faultMatch, componentMatch, componentConflict }
+    if (scopeEval.conflict && (faultMatch || componentMatch)) factor *= 0.35
+    return {
+      ...item,
+      score: round(item.score * factor),
+      faultMatch,
+      componentMatch,
+      componentConflict,
+      scopeMatch: scopeEval.match,
+      scopeConflict: scopeEval.conflict,
+      scopeTerms: scope.terms,
+    }
   })
   const hasOnTopic = scored.some(item => item.faultMatch || item.componentMatch)
-  const gated = hasOnTopic
+  const hasScopedOnTopic = scored.some(item => (item.faultMatch || item.componentMatch) && item.scopeMatch)
+  const gatedByTopic = hasOnTopic
     ? scored.filter(item => item.faultMatch || item.componentMatch || !item.componentConflict)
     : scored
+  const gated = hasScopedOnTopic
+    ? gatedByTopic.filter(item => !item.scopeConflict || !(item.faultMatch || item.componentMatch))
+    : gatedByTopic
   // 清理内部标记，保留分级所需字段。
-  return gated.map(({ faultMatch, componentMatch, componentConflict, ...rest }) => rest)
+  return gated.map(({ faultMatch, componentMatch, componentConflict, scopeConflict, ...rest }) => rest)
+}
+
+function buildScope(caseInfo = {}) {
+  const models = normalizeScopeList(caseInfo.models)
+  const vendors = normalizeScopeList(caseInfo.vendors)
+  return {
+    models,
+    vendors,
+    terms: [...new Set([...models, ...vendors])],
+  }
+}
+
+function evaluateScope(scope, doc = {}) {
+  if (!scope.terms.length) return { match: false, conflict: false }
+  const docModelTerms = normalizeScopeList([doc.model, doc.applicability, doc.version])
+  const docVendorTerms = normalizeScopeList([doc.vendor, doc.brand, doc.sourceName])
+  const docAllTerms = normalizeScopeList([...docModelTerms, ...docVendorTerms, doc.text])
+  const modelMatch = scope.models.length && docAllTerms.some(term => scope.models.some(model => comparableIncludes(term, model) || comparableIncludes(model, term)))
+  const vendorMatch = scope.vendors.length && docAllTerms.some(term => scope.vendors.some(vendor => comparableIncludes(term, vendor) || comparableIncludes(vendor, term)))
+  const match = Boolean(modelMatch || vendorMatch)
+  const explicitModelConflict = scope.models.length && docModelTerms.length && !modelMatch && !isGenericApplicability(doc)
+  const explicitVendorConflict = scope.vendors.length && docVendorTerms.length && !vendorMatch
+  return { match, conflict: Boolean(explicitModelConflict || explicitVendorConflict) }
+}
+
+function normalizeScopeList(values) {
+  return (Array.isArray(values) ? values : [values])
+    .map(value => String(value || '').trim())
+    .filter(Boolean)
+}
+
+function comparableIncludes(a, b) {
+  const left = normalizeComparable(a)
+  const right = normalizeComparable(b)
+  return Boolean(left && right && left.includes(right))
+}
+
+function normalizeComparable(value) {
+  return String(value || '').toUpperCase().replace(/[\s_.,，。:：;；()/（）\-[\]【】]+/g, '')
+}
+
+function isGenericApplicability(doc = {}) {
+  return /全场站|通用|所有机型|需结合现场|历史案例/i.test(`${doc.applicability || ''} ${doc.text || ''}`)
 }
 
 // 合并多路召回：同一文档取各通路加权分之和，并集其命中通路。
@@ -164,9 +225,15 @@ function toCitation(item) {
     source: item.source,
     via: item.via,
     score: item.gradedScore,
+    faultCode: doc.faultCode || '',
+    component: doc.component || '',
+    model: doc.model || '',
+    vendor: doc.vendor || doc.brand || '',
     applicability: doc.applicability || '',
     version: doc.version || '',
     updatedAt: doc.updatedAt || '',
+    scopeMatched: Boolean(item.scopeMatch),
+    scopeTerms: item.scopeTerms || [],
     snippet: truncate(item.text, 120),
     // 已关闭工单必须标注“历史案例”。
     note: item.source === 'closed_work_order' ? '历史案例，仅作经验参考' : undefined,

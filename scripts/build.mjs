@@ -15,6 +15,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const srcRoot = join(root, 'src')
 const outFile = join(root, 'dist', 'claude.js')
 const version = '2.1.88'
+const checkOnly = process.argv.includes('--check')
 const enabledFeatures = new Set(
   (process.env.CLAUDE_CODE_FEATURES || '')
     .split(',')
@@ -22,7 +23,9 @@ const enabledFeatures = new Set(
     .filter(Boolean),
 )
 
-mkdirSync(dirname(outFile), { recursive: true })
+if (!checkOnly) {
+  mkdirSync(dirname(outFile), { recursive: true })
+}
 
 function resolveSourceLike(specifier, resolveDir) {
   let base
@@ -183,6 +186,7 @@ export default function mergeStream(...streams) {
 await esbuild.build({
   entryPoints: [join(srcRoot, 'entrypoints', 'cli.tsx')],
   outfile: outFile,
+  write: !checkOnly,
   bundle: true,
   platform: 'node',
   target: 'node18',

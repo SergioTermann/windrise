@@ -12,6 +12,7 @@ import {
   buildWindOpsArchitectureContext,
   buildWindOpsArchitecturePayload,
   buildWindOpsSystemInstruction,
+  buildAmbiguityClarificationAnswer,
 } from '../windops/index.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -297,6 +298,14 @@ async function searchKnowledge(query) {
   const code = extractCode(query)
   const mechanismSummary = buildMechanismSummaryForQuery(query)
   const architectureContext = renderWindOpsArchitectureContext(query)
+  const architecturePayload = buildWindOpsArchitecturePayload(query)
+  if (architecturePayload.ambiguity_gate?.decision === 'clarify_before_retrieval') {
+    return [
+      architectureContext,
+      mechanismSummary,
+      buildAmbiguityClarificationAnswer(architecturePayload.ambiguity_gate),
+    ].filter(Boolean).join('\n')
+  }
   const primary = await runLlmwiki(
     code ? `/llmwiki ask ${code} --limit 4` : `/llmwiki search ${query} --limit 6`,
   )
@@ -1195,6 +1204,13 @@ async function answerWithRetrieval(text) {
     return
   }
 
+  const ambiguity = ambiguityClarificationForQuery(query)
+  if (ambiguity) {
+    console.log(`Windrise: ${ambiguity.answer}`)
+    rememberTurn(text, ambiguity.answer, { faultCode: ambiguity.code })
+    return
+  }
+
   console.log(`Windrise: 正在检索「${query}」...`)
   let hits
   try {
@@ -1421,9 +1437,10 @@ function deterministicFieldAnswer(query, hits = '', retrievalQuery = '') {
   if (code && (lookupText.trim() === code || /(故障|报警|告警|处理|怎么|如何|复位|含义|是什么)/.test(userText))) {
     const name = extractKnowledgeField(text, /(?:中文名称|故障名称|名称)[:：]\s*([^，。\n]+)/) ||
       extractKnowledgeField(text, new RegExp(`${code}\\s*为[「"“]?([^」"”。\\n]+)`))
-    const reset = extractKnowledgeField(text, /复位[:：]\s*([^，。\n]+)/)
     const logic = extractKnowledgeField(text, /逻辑[:：]\s*([^。\n]+)/)
-    const solution = extractKnowledgeField(text, /(?:故障处理指导|解决方案|处理方法)[:：]\s*([^。\n]+)/)
+    const reset = extractKnowledgeField(text, /复位[:：]\s*([^，。\n]+)/) ||
+      extractResetModeFromLogic(logic)
+    const solution = extractKnowledgeField(text, /(?:故障处理指导|解决方案|处理方法|处理)[:：]\s*([^。\n]+)/)
     const source = extractFirstSource(text)
     if (!actionQuery) {
       return [
@@ -1560,6 +1577,18 @@ function extractKnowledgeField(text, pattern) {
   return text.match(pattern)?.[1]?.trim().replace(/[；;，,]$/, '') || ''
 }
 
+function extractResetModeFromLogic(text) {
+  if (!text) return ''
+  if (/不会自动复位|需(?:要)?手动复位|人工复位|本地复位|就地复位/.test(text)) {
+    const startup = /不会自启动|需(?:要)?手动启动/.test(text)
+      ? '，复位后需手动启动机组'
+      : ''
+    return `需手动复位${startup}`
+  }
+  if (/自动复位/.test(text)) return '满足恢复条件后自动复位'
+  return ''
+}
+
 function extractFirstSource(text) {
   return text.match(/来源[:：]\s*([^\n]+)/)?.[1]?.trim() ||
     text.match(/source[:：]\s*([^\n]+)/i)?.[1]?.trim() ||
@@ -1572,6 +1601,16 @@ function looksLikeRawKnowledgeEcho(answer) {
 
 function looksLikeInternalReasoning(answer) {
   return /Thinking Process|We need answer|我们需要|用户问/.test(answer.slice(0, 300))
+}
+
+function ambiguityClarificationForQuery(query) {
+  const architecturePayload = buildWindOpsArchitecturePayload(query)
+  const gate = architecturePayload.ambiguity_gate
+  if (gate?.decision !== 'clarify_before_retrieval') return null
+  return {
+    code: gate.code || extractCode(query),
+    answer: buildAmbiguityClarificationAnswer(gate),
+  }
 }
 
 function compactKnowledgeContext(hits) {

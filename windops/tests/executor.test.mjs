@@ -73,6 +73,10 @@ test('runTool 只读工具有连接器则执行', async () => {
   assert.equal(r.ok, true)
   assert.equal(r.executed, true)
   assert.deepEqual(r.result, { series: [1, 2, 3] })
+  assert.equal(r.observation.outcome, 'executed')
+  assert.equal(r.observation.schemaVersion, 'windops_tool_schema_v1')
+  assert.equal(r.observation.toolName, 'get_operating_timeseries')
+  assert.ok(r.observation.idempotencyKey.startsWith('get_operating_timeseries:'))
 })
 
 test('runTool 无连接器时按声明降级（快照）', async () => {
@@ -83,6 +87,9 @@ test('runTool 无连接器时按声明降级（快照）', async () => {
   assert.equal(r.executed, false)
   assert.equal(r.degraded, true)
   assert.equal(r.result.stale, true)
+  assert.equal(r.observation.outcome, 'degraded')
+  assert.equal(r.observation.fallbackStrategy, 'use_last_valid_snapshot')
+  assert.equal(r.observation.attempts, 0)
 })
 
 test('runTool 连接器失败则重试后降级', async () => {
@@ -95,6 +102,9 @@ test('runTool 连接器失败则重试后降级', async () => {
   assert.equal(r.degraded, true)
   assert.equal(calls, 3) // retries=2 → 3 attempts
   assert.match(r.result.note, /库存标注为未知/)
+  assert.equal(r.observation.outcome, 'degraded')
+  assert.equal(r.observation.attempts, 3)
+  assert.equal(r.observation.fallbackStrategy, 'mark_unknown_stock')
 })
 
 test('runTool 高风险工具绝不执行，只给建议+安全门', async () => {
@@ -109,10 +119,15 @@ test('runTool 高风险工具绝不执行，只给建议+安全门', async () =>
   assert.equal(r.executed, false)
   assert.equal(r.safety.allowed, false) // 还缺 stop_state / permission
   assert.deepEqual(r.safety.missing, ['stop_state', 'permission'])
+  assert.equal(r.observation.outcome, 'blocked')
+  assert.equal(r.observation.safetyDecision, 'blocked_missing_checks')
+  assert.deepEqual(r.observation.missingSafetyChecks, ['stop_state', 'permission'])
 })
 
 test('runTool 参数缺失被拒', async () => {
   const r = await runTool({ name: 'get_operating_timeseries', arguments: { turbine_id: 'WTG-003' } })
   assert.equal(r.ok, false)
   assert.match(r.reason, /缺少必填参数/)
+  assert.equal(r.observation.outcome, 'rejected')
+  assert.equal(r.observation.toolName, 'get_operating_timeseries')
 })

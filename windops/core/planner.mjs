@@ -24,8 +24,13 @@ export function buildWindOpsPlanner(caseInfo, query = '', context = {}, evidence
   const parts = evidence?.partsAndPoints?.parts || []
   const points = evidence?.partsAndPoints?.points || []
   const inspectionDefects = evidence?.inspection?.defects || []
+  const ambiguityGate = evidence?.ambiguityGate || null
+  const requiredToolList = evidence?.requiredToolList || null
+  const needsAmbiguityClarification = ambiguityGate?.decision === 'clarify_before_retrieval'
   // 检索步骤：有真实证据时落地引用/备件/测点，否则回到静态提示。
-  const retrieveAction = citations.length
+  const retrieveAction = needsAmbiguityClarification
+    ? `AEG 已在检索前拦截：故障码 ${ambiguityGate.code} 歧义熵 H=${ambiguityGate.entropy}，缺少机型/厂家/风场约束；先澄清后再查故障码表、厂家手册和历史工单。`
+    : citations.length
     ? `已检索命中 ${citations.length} 条证据（最高级：${citations[0].tier}「${citations[0].snippet}」）；` +
       (parts.length ? `建议准备备件：${parts.map(p => p.name).join('、')}；` : '') +
       (points.length ? `建议拉取点位：${points.map(p => p.name).join('、')}趋势。` : '建议拉取CMS/SCADA相关趋势。')
@@ -41,6 +46,16 @@ export function buildWindOpsPlanner(caseInfo, query = '', context = {}, evidence
       tool: 'FaultQueryRewriter',
       status: faultCase.missing.length ? 'needs_input' : 'ready',
     },
+    ...(needsAmbiguityClarification
+      ? [{
+          id: 'ambiguity_gate',
+          layer: 'data',
+          title: 'AEG歧义熵门控',
+          action: `同码异义风险较高：${ambiguityGate.question} 候选含义包括${(ambiguityGate.candidates || []).slice(0, 3).map(item => `「${item.name}」`).join('、')}。`,
+          tool: 'AmbiguityEntropyGate',
+          status: 'needs_input',
+        }]
+      : []),
     {
       id: 'load_memory',
       layer: 'memory',
@@ -55,7 +70,9 @@ export function buildWindOpsPlanner(caseInfo, query = '', context = {}, evidence
       title: '检索证据与实时/快照数据',
       action: retrieveAction,
       tool: 'LLMWiki + CMS/SCADA/EAM',
-      status: citations.length || shouldSearchKnowledge ? 'ready' : 'needs_input',
+      status: needsAmbiguityClarification
+        ? 'blocked_until_clarified'
+        : (citations.length || shouldSearchKnowledge) ? 'ready' : 'needs_input',
     },
     ...(inspectionDefects.length
       ? [{
@@ -96,6 +113,9 @@ export function buildWindOpsPlanner(caseInfo, query = '', context = {}, evidence
   return {
     strategy: 'plan_and_execute_with_safety_gate',
     evidencePriority: [...EVIDENCE_PRIORITY],
+    allowedTools: requiredToolList?.allowedTools || [],
+    requiredTools: requiredToolList?.requiredTools || [],
+    plannerPolicy: requiredToolList?.plannerPolicy || null,
     steps,
   }
 }

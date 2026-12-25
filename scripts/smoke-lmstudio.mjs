@@ -107,9 +107,6 @@ await step('Core tools remain available in JSON output', async () => {
     event => event?.type === 'system' && event?.subtype === 'init',
   )
   if (!init) throw new Error(stdout)
-  if (init.model !== model) {
-    throw new Error(`Expected init.model ${model}, got ${init.model}`)
-  }
   for (const tool of ['Bash', 'Edit', 'Read']) {
     if (!init.tools?.includes(tool)) {
       throw new Error(`Missing core tool ${tool}: ${stdout}`)

@@ -4,6 +4,8 @@
 
 import { TOOL_RISK, getToolSpec, validateToolCall } from './tool-registry.mjs'
 
+export const WINDOPS_TOOL_SCHEMA_VERSION = 'windops_tool_schema_v1'
+
 class ToolTimeoutError extends Error {
   constructor(ms) {
     super(`工具超时（${ms}ms）`)
@@ -83,8 +85,15 @@ export function applyFallbackStrategy(strategy, { snapshot, spec } = {}) {
 
 // 运行一次结构化工具调用：校验 → 按风险等级执行/降级/仅建议。
 export async function runTool(toolCall, { connectors = {}, snapshots = {}, safetyContext = {} } = {}) {
+  const startedAt = Date.now()
   const validation = validateToolCall(toolCall)
-  if (!validation.ok) return { ok: false, reason: validation.reason }
+  if (!validation.ok) {
+    return {
+      ok: false,
+      reason: validation.reason,
+      observation: buildToolObservation({ toolCall, validation, startedAt, outcome: 'rejected' }),
+    }
+  }
   const spec = validation.spec
 
   // 高风险：绝不直连执行，只返回建议 + 安全校验结果。
@@ -97,6 +106,7 @@ export async function runTool(toolCall, { connectors = {}, snapshots = {}, safet
       safety: gate,
       result: applyFallbackStrategy('advice_only', { spec }),
       note: validation.note,
+      observation: buildToolObservation({ toolCall, spec, validation, startedAt, outcome: 'blocked', safety: gate }),
     }
   }
 
@@ -109,6 +119,7 @@ export async function runTool(toolCall, { connectors = {}, snapshots = {}, safet
       executed: false,
       degraded: true,
       result: applyFallbackStrategy(spec.fallback, { snapshot: snapshots[spec.name], spec }),
+      observation: buildToolObservation({ toolCall, spec, validation, startedAt, outcome: 'degraded', fallbackStrategy: spec.fallback, attempts: 0 }),
     }
   }
 
@@ -125,7 +136,60 @@ export async function runTool(toolCall, { connectors = {}, snapshots = {}, safet
     attempts: outcome.attempts,
     result: outcome.ok ? outcome.value : outcome.fallback,
     error: outcome.ok ? undefined : outcome.error,
+    observation: buildToolObservation({
+      toolCall,
+      spec,
+      validation,
+      startedAt,
+      outcome: outcome.ok ? 'executed' : 'degraded',
+      fallbackStrategy: outcome.ok ? '' : spec.fallback,
+      attempts: outcome.attempts,
+      error: outcome.ok ? null : outcome.error,
+    }),
   }
+}
+
+function buildToolObservation({ toolCall = {}, spec = null, validation = {}, startedAt = Date.now(), outcome = 'unknown', fallbackStrategy = '', attempts = null, safety = null, error = null } = {}) {
+  const args = toolCall.arguments || {}
+  const toolName = spec?.name || toolCall.name || ''
+  return {
+    toolCallId: `tool:${toolName || 'unknown'}:${stableHash(JSON.stringify(args))}`,
+    toolName,
+    system: spec?.system || '',
+    schemaVersion: spec?.schemaVersion || WINDOPS_TOOL_SCHEMA_VERSION,
+    mode: validation.mode || '',
+    risk: spec?.risk || '',
+    outcome,
+    executed: outcome === 'executed',
+    degraded: outcome === 'degraded',
+    attempts,
+    timeoutMs: spec?.timeoutMs ?? null,
+    retries: spec?.retries ?? null,
+    fallbackStrategy,
+    safetyDecision: safety?.decision || '',
+    missingSafetyChecks: safety?.missing || [],
+    idempotencyKey: buildIdempotencyKey(toolName, args),
+    argumentKeys: Object.keys(args).sort(),
+    durationMs: Math.max(0, Date.now() - startedAt),
+    error: error ? String(error) : '',
+  }
+}
+
+function buildIdempotencyKey(toolName, args = {}) {
+  return `${toolName || 'tool'}:${stableHash(JSON.stringify(sortObject(args)))}`
+}
+
+function sortObject(value) {
+  if (Array.isArray(value)) return value.map(sortObject)
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, sortObject(value[key])]))
+}
+
+function stableHash(value) {
+  const text = String(value || '')
+  let hash = 5381
+  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash) ^ text.charCodeAt(i)
+  return (hash >>> 0).toString(36)
 }
 
 export { ToolTimeoutError }

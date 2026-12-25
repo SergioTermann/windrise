@@ -16,6 +16,8 @@ const BASE = process.env.DEMO_BASE || 'http://127.0.0.1:5001';
 const W = 1920, H = 1080;
 const PORT = 9520;
 const CADENCE_MS = 80;             // 目标 ~12.5fps 采样
+const TYPE_DELAY_MS = Number(process.env.DEMO_TYPE_DELAY_MS || 38);
+const ANSWER_WAIT_TIMEOUT_MS = Number(process.env.DEMO_ANSWER_WAIT_TIMEOUT_MS || 60_000);
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 const cache = JSON.parse(readFileSync('generated-knowledge/pdf-question-answer-cache.json', 'utf8'));
@@ -66,8 +68,10 @@ function send(method, params = {}, sessionId) {
 
 const DIRECTOR = (questions) => `
 (async () => {
-  window.__demoDone = false; window.__demoStatus = 'intro';
+  window.__demoDone = false; window.__demoStatus = 'intro'; window.__demoRecordingPaused = false;
   const QS = ${JSON.stringify(questions)};
+  const TYPE_DELAY_MS = ${JSON.stringify(TYPE_DELAY_MS)};
+  const ANSWER_WAIT_TIMEOUT_MS = ${JSON.stringify(ANSWER_WAIT_TIMEOUT_MS)};
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, to) => { const t0 = Date.now(); while (Date.now()-t0 < to) { try { if (fn()) return true; } catch(e){} await sleep(200); } return false; };
   const input = document.getElementById('chatInput');
@@ -92,7 +96,7 @@ const DIRECTOR = (questions) => `
     for (let c = 0; c < q.length; c++) {
       input.value = q.slice(0, c + 1);
       try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-      await sleep(55);
+      await sleep(TYPE_DELAY_MS);
     }
     await sleep(1700);                                            // 打完停一下，读完整问题
     try { sendMessage(); } catch (e) { window.__demoError = String(e); }
@@ -112,7 +116,11 @@ const DIRECTOR = (questions) => `
       const t = (el.textContent || '').trim();
       return t.length > 25 && !t.includes('正在') && !el.querySelector('.thinking, [class*="thinking"]');
     };
-    await until(answerReady, 60000);
+    window.__demoStatus = 'turn ' + (i+1) + '/' + QS.length + ' · 等待回答';
+    window.__demoRecordingPaused = true;                         // 不把后端思考/空等写进成片
+    await until(answerReady, ANSWER_WAIT_TIMEOUT_MS);
+    window.__demoRecordingPaused = false;
+    window.__demoStatus = 'turn ' + (i+1) + '/' + QS.length + ' · 展示回答';
     await sleep(400);
     // ③ 滚到助手回答（最终指令），按长度停留阅读
     if (m) {
@@ -159,27 +167,36 @@ async function main() {
   const evalv = async (expr) => (await S('Runtime.evaluate', { expression: expr, returnByValue: true })).result?.value;
   let f = 0;
   const t0 = Date.now();
+  let pausedMs = 0;
   let lastStatus = '';
   while (true) {
     const frameStart = Date.now();
+    const done = await evalv('window.__demoDone === true');
+    const status = await evalv('window.__demoStatus') || '';
+    if (status !== lastStatus) { lastStatus = status; process.stdout.write(`\r  [${((Date.now()-t0)/1000).toFixed(0)}s] ${status} · ${f} 帧      `); }
+    if (done) break;
+    const paused = await evalv('window.__demoRecordingPaused === true');
+    if (paused) {
+      if (Date.now() - t0 > 15 * 60 * 1000) { console.log('\n达到时间上限，停止'); break; }
+      const pauseStart = Date.now();
+      await sleep(300);
+      pausedMs += Date.now() - pauseStart;
+      continue;
+    }
     const { data } = await S('Page.captureScreenshot', {
       format: 'jpeg', quality: 90,
       clip: { x: 0, y: 0, width: W, height: H, scale: 1 }, captureBeyondViewport: true,
     });
     f++;
     writeFileSync(join(framesDir, `f_${String(f).padStart(6, '0')}.jpg`), Buffer.from(data, 'base64'));
-    const done = await evalv('window.__demoDone === true');
-    const status = await evalv('window.__demoStatus') || '';
-    if (status !== lastStatus) { lastStatus = status; process.stdout.write(`\r  [${((Date.now()-t0)/1000).toFixed(0)}s] ${status} · ${f} 帧      `); }
-    if (done) break;
     if (Date.now() - t0 > 15 * 60 * 1000) { console.log('\n达到时间上限，停止'); break; }
     const elapsed = Date.now() - frameStart;
     if (elapsed < CADENCE_MS) await sleep(CADENCE_MS - elapsed);
   }
-  const totalSec = (Date.now() - t0) / 1000;
+  const totalSec = Math.max(0.001, (Date.now() - t0 - pausedMs) / 1000);
   const fps = Math.max(1, (f - 1) / totalSec);
   process.stdout.write('\n');
-  console.log(`采样完成：${f} 帧 / ${totalSec.toFixed(1)}s → 实测 ${fps.toFixed(2)} fps，开始编码…`);
+  console.log(`采样完成：${f} 帧 / ${totalSec.toFixed(1)}s（已跳过空等 ${(pausedMs / 1000).toFixed(1)}s）→ 实测 ${fps.toFixed(2)} fps，开始编码…`);
 
   await new Promise((res, rej) => {
     const ff = spawn('ffmpeg', [

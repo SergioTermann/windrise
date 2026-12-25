@@ -17,12 +17,10 @@
 
 - [知识概览](overview.md)
 - [知识图谱说明](knowledge-graph.md)
-- [故障与机理知识图谱](fault-mechanisms.md)
 - [图谱质量报告](quality-report.md)
 - [高频故障码](faults/top-fault-codes.md)
 - [同码多场站/多机型故障码](faults/ambiguous-codes.md)
 - [图谱 JSON](../graph/knowledge-graph.json)
-- [故障机理图谱 JSON](../graph/fault-mechanism/knowledge-graph.json)
 - [图谱三元组 JSONL](../graph/triples.jsonl)
 
 ## 查询示例

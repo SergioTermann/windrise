@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>导购助手 Agent 项目 · 第一节课</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1e40af;
+  --accent: #f59e0b;
+  --bg-dark: #0f172a;
+  --bg-slide: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --code-bg: #1e293b;
+  --good: #10b981;
+  --bad: #ef4444;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; font-family: "PingFang SC", "Microsoft YaHei", -apple-system, system-ui, sans-serif; background: var(--bg-dark); color: var(--text); }
+.deck { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: none; padding: 50px 70px; overflow-y: auto;
+  background: var(--bg-slide);
+  flex-direction: column;
+}
+.slide.active { display: flex; }
+.slide h1 { font-size: 44px; color: var(--primary-dark); margin: 0 0 18px 0; font-weight: 700; }
+.slide h2 { font-size: 32px; color: var(--primary); margin: 0 0 22px 0; border-left: 6px solid var(--accent); padding-left: 16px; }
+.slide h3 { font-size: 22px; color: var(--text); margin: 18px 0 10px 0; }
+.slide p, .slide li { font-size: 19px; line-height: 1.65; color: var(--text); }
+.slide ul, .slide ol { padding-left: 24px; margin: 8px 0; }
+.slide li { margin-bottom: 6px; }
+.cover { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%); color: white; align-items: center; justify-content: center; text-align: center; }
+.cover h1 { color: white; font-size: 60px; margin-bottom: 14px; }
+.cover .subtitle { font-size: 26px; opacity: 0.92; margin-bottom: 40px; }
+.cover .meta { font-size: 18px; opacity: 0.75; margin-top: 30px; }
+.chip { display: inline-block; padding: 6px 14px; border-radius: 16px; background: rgba(255,255,255,0.18); margin: 4px 6px; font-size: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.card { background: #f8fafc; border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: 8px; }
+.card.bad { border-left-color: var(--bad); background: #fef2f2; }
+.card.good { border-left-color: var(--good); background: #f0fdf4; }
+.card.warn { border-left-color: var(--accent); background: #fffbeb; }
+.card h3 { margin-top: 0; }
+.kpi { display: inline-block; padding: 12px 18px; background: var(--primary); color: white; border-radius: 10px; font-weight: 700; margin: 6px; }
+.kpi.good { background: var(--good); }
+.kpi.bad { background: var(--bad); }
+.kpi.warn { background: var(--accent); }
+.code { background: var(--code-bg); color: #e2e8f0; padding: 16px; border-radius: 8px; font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 15px; overflow-x: auto; line-height: 1.55; }
+.code .k { color: #93c5fd; } .code .s { color: #fde68a; } .code .c { color: #94a3b8; font-style: italic; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 4px; background: #dbeafe; color: var(--primary-dark); font-size: 14px; margin-right: 6px; }
+.tag.warn { background: #fef3c7; color: #92400e; }
+.tag.bad { background: #fee2e2; color: #991b1b; }
+.tag.good { background: #d1fae5; color: #065f46; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 16px; }
+th, td { padding: 10px 14px; border: 1px solid var(--border); text-align: left; }
+th { background: #f1f5f9; color: var(--primary-dark); font-weight: 600; }
+tr:nth-child(even) td { background: #f8fafc; }
+.footer { position: absolute; bottom: 16px; right: 30px; color: var(--muted); font-size: 14px; }
+.page-num { position: absolute; bottom: 16px; left: 30px; color: var(--muted); font-size: 14px; }
+.nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 100; }
+.nav button { background: var(--primary); color: white; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+.nav button:hover { background: var(--primary-dark); }
+.svg-wrap { display: flex; justify-content: center; align-items: center; padding: 8px 0; }
+.svg-wrap svg { max-width: 100%; height: auto; }
+.tip { background: #fefce8; border: 1px dashed #ca8a04; padding: 10px 14px; border-radius: 6px; font-size: 15px; color: #713f12; margin: 8px 0; }
+.muted { color: var(--muted); font-size: 15px; }
+.q { background: #eff6ff; border-left: 4px solid var(--primary); padding: 10px 14px; margin: 10px 0; border-radius: 6px; font-size: 17px; }
+
+/* ══ 面试重点高亮系统 ══ */
+/* 🔴 必考：面试官几乎必问 */
+.hl-must { background: linear-gradient(135deg,#fff1f2,#ffe4e6); border: 2px solid #f43f5e; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-must::before { content: "🔴 必考"; position: absolute; top: -10px; left: 12px; background: #f43f5e; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+/* 🟡 高频：大概率被问 */
+.hl-hot { background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 2px solid #f59e0b; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-hot::before { content: "🟡 高频"; position: absolute; top: -10px; left: 12px; background: #f59e0b; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+/* 🟢 加分：能说出来的加分项 */
+.hl-bonus { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 2px solid #22c55e; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-bonus::before { content: "🟢 加分"; position: absolute; top: -10px; left: 12px; background: #22c55e; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+/* 面试官可能追问的问题气泡 */
+.interview-q { background: #f5f3ff; border-left: 4px solid #7c3aed; border-radius: 6px; padding: 10px 14px; margin: 8px 0; font-size: 15px; }
+.interview-q::before { content: "💬 面试官追问 → "; font-weight: 700; color: #6d28d9; }
+/* 参数高亮 */
+.param { display: inline-block; background: #1e293b; color: #fbbf24; font-family: monospace; font-size: 14px; padding: 2px 8px; border-radius: 4px; font-weight: 700; }
+.param-why { color: #64748b; font-size: 13px; }
+/* 数字高亮 */
+.num { color: #2563eb; font-weight: 700; font-size: 1.1em; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<!-- Slide 1: 封面 -->
+<!-- Slide 2: 课程总览 -->
+<!-- Slide 3: 业务背景 -->
+<!-- Slide 4: 七层架构总览 -->
+<!-- Slide 4b: 逻辑七层 vs 线上服务架构 -->
+<!-- Slide 5: 单体 Agent vs 分层 -->
+<!-- Slide 6: 数据层 Query 改写 -->
+<!-- Slide 14: Hybrid RAG 入题 -->
+<!-- Slide 7: Mem0 vs 其他记忆 -->
+<!-- Slide 7b: ChatGPT Memory 详解 -->
+<!-- Slide 7b2: OpenClaw Memory 详解 -->
+<!-- Slide 7b3: Hermes Agent 详解 -->
+<!-- Slide 7b4: 三大机制综合对比 -->
+<!-- Slide 7c: 四层正交融合架构 -->
+<!-- Slide 8: 画像动态更新 -->
+<!-- Slide 9: 冷启动 -->
+<!-- Slide 10: Planner 痛点 -->
+<!-- Slide 11: Plan-and-Execute 流程图 -->
+<!-- Slide 12: Tool Calling 接口选择 -->
+<!-- Slide 14: Hybrid RAG 漏斗 -->
+<!-- Slide 15: RAG 三层职责 -->
+<!-- Slide 15b: RAG 知识库生产数据工程 -->
+<!-- Slide 16: 工具层高可用 -->
+<!-- Slide 17: DSPy 入题 -->
+<!-- Slide 21: 小结 -->
+<!-- Slide 22: 交易工具 -->
+<!-- Slide 22b: Workflow 与交易状态治理 -->
+<!-- Slide 22c: 业务收益 -->
+<!-- Slide 20: 商品图谱与 Grounding -->
+<!-- Slide 23: 小结 -->
+<section class="slide cover active">
+<h1>导购助手 Agent 项目</h1>
+<div class="subtitle">第一节课 · 工程架构与核心模块</div>
+<div>
+<span class="chip">七层架构</span>
+<span class="chip">Mem0 记忆</span>
+<span class="chip">Plan-and-Execute</span>
+<span class="chip">混合 RAG</span>
+<span class="chip">工具高可用</span>
+</div>
+<div class="meta">90 分钟 · 求职项目精讲</div>
+</section><section class="slide">
+<h2>本节课你将带走什么</h2>
+<div class="two-col">
+<div class="card">
+<h3>知识维度</h3>
+<ul>
+<li>七层架构图能默画</li>
+<li>能讲清 Plan-and-Execute 的"为什么"</li>
+<li>能对比 Mem0 / Buffer Memory / 纯向量库</li>
+<li>能描述 Hybrid RAG 三层漏斗</li>
+</ul>
+</div>
+<div class="card good">
+<h3>面试维度</h3>
+<ul>
+<li>10+ 个高频问题的"30 秒黄金答法"</li>
+<li>每个选型都能给出"3 个备选方案的横向表"</li>
+<li>会讲业务收益数据（CVR/AOV/TTFT）</li>
+</ul>
+</div>
+</div>
+<h3 style="margin-top:24px">时间安排</h3>
+<table>
+<tr><th>时段</th><th>章节</th><th>核心</th></tr>
+<tr><td>00:00-00:10</td><td>项目背景与定位</td><td>为什么不做单体 Agent</td></tr>
+<tr><td>00:10-00:25</td><td>七层架构总览</td><td>分层动机 + 协同开发</td></tr>
+<tr><td>00:25-00:40</td><td>数据层 + Mem0 基础</td><td>Query 改写 + 智能记忆代理</td></tr>
+<tr style="background:#fef3c7"><td>00:40-00:55</td><td><b>记忆机制迭代</b></td><td><b>ChatGPT / OpenClaw Memory / Hermes 对比 + 四层融合</b></td></tr>
+<tr><td>00:55-01:15</td><td>Planner 子智能体</td><td>Plan-and-Execute + 多轮澄清</td></tr>
+<tr><td>01:15-01:25</td><td>混合 RAG 漏斗</td><td>语义缓存 / BM25 / Rerank</td></tr>
+<tr><td>01:25-01:30</td><td>工具高可用 + 小结</td><td>微服务治理思想</td></tr>
+</table>
+<div class="page-num">2 / 26</div>
+</section><section class="slide">
+<h2>1. 项目背景：导购场景的特殊性</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>单体 Agent 的三大灾难</h3>
+<ul>
+<li><b>Prompt 灾难</b>：系统提示词越来越长 → LLM 遗忘、幻觉、成本爆炸</li>
+<li><b>工具爆炸</b>：上百个工具一次塞 context，模型选不准</li>
+<li><b>业务耦合</b>：推荐策略、工具调用、Prompt 和反馈闭环互相牵连</li>
+</ul>
+</div>
+<div class="card good">
+<h3>导购场景的工业级要求</h3>
+<ul>
+<li><b>高并发 C 端</b>：TTFT 必须亚秒</li>
+<li><b>强幻觉零容忍</b>：不能编造商品 ID/价格</li>
+<li><b>多业务场景</b>：搭配 + 推荐 + 知识问答 + 交易辅助 + 智能提醒</li>
+<li><b>持续进化</b>：要能自动从用户反馈学习</li>
+</ul>
+</div>
+</div>
+<h3 style="margin-top:20px">项目目标</h3>
+<div class="q">构建一个能处理「场景化搭配 + 商品推荐 + 健康咨询 + 订单物流查询 + 智能提醒」五大业务，且具备<b>自我进化能力</b>的工业级智能导购 Agent。</div>
+<div class="hl-must" style="margin-top:10px;">
+    Q1 必考：<b>LLM 和 Agent 有什么区别？导购场景为什么必须用 Agent？</b><br/>
+    LLM 是无状态函数，每次独立，对外部世界一无所知。Agent = LLM + 工具 + 记忆 + 规划，在循环中自主完成任务。<br/>
+    导购场景必须用 Agent：用户问「上次买的那款榨汁机还有货吗」，LLM 只能说「请去 App 查」；Agent 直接调历史订单 API + 库存 API 帮用户查完。<b>LLM 告诉你怎么做，Agent 直接帮你做完。</b>
+</div>
+<div class="page-num">3 / 26</div>
+</section><section class="slide">
+<h2>2. 七层架构总览</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="lg1" x1="0" x2="1" y1="0" y2="0">
+<stop offset="0" stop-color="#3b82f6"></stop><stop offset="1" stop-color="#1e40af"></stop>
+</lineargradient>
+<lineargradient id="lg2" x1="0" x2="1" y1="0" y2="0">
+<stop offset="0" stop-color="#f59e0b"></stop><stop offset="1" stop-color="#b45309"></stop>
+</lineargradient>
+<lineargradient id="lg3" x1="0" x2="1" y1="0" y2="0">
+<stop offset="0" stop-color="#10b981"></stop><stop offset="1" stop-color="#047857"></stop>
+</lineargradient>
+</defs>
+<!-- 用户 -->
+<rect fill="#1e293b" height="50" rx="8" width="160" x="40" y="20"></rect>
+<text fill="white" font-size="18" font-weight="bold" text-anchor="middle" x="120" y="50">👤 用户 Query</text>
+<path d="M 120 70 L 120 100" marker-end="url(#arrow)" stroke="#1e293b" stroke-width="2"></path>
+<!-- 业务层 -->
+<rect fill="url(#lg1)" height="50" rx="8" width="920" x="40" y="100"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="130">① 业务层 business/</text>
+<text fill="white" font-size="14" x="280" y="130">场景搭配 · 商品推荐 · 知识 QA · 交易辅助 · 智能提醒</text>
+<!-- 数据层 + 记忆层 -->
+<rect fill="url(#lg2)" height="50" rx="8" width="450" x="40" y="160"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="190">② 数据层 data/</text>
+<text fill="white" font-size="14" x="200" y="190">Query 改写 · 特征过滤 · Embedding</text>
+<rect fill="url(#lg2)" height="50" rx="8" width="450" x="510" y="160"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="530" y="190">③ 记忆层 memory/</text>
+<text fill="white" font-size="14" x="690" y="190">Mem0 · 短期 · 长期 · 用户画像</text>
+<!-- 模型应用层 -->
+<rect fill="url(#lg1)" height="50" rx="8" width="920" x="40" y="220"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="250">④ 模型应用层 core/</text>
+<text fill="white" font-size="14" x="290" y="250">RAG · Planner · Executor · CoT · Routing · Prompt</text>
+<!-- 工具层 -->
+<rect fill="url(#lg3)" height="50" rx="8" width="920" x="40" y="280"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="310">⑤ 工具层 tools/</text>
+<text fill="white" font-size="14" x="270" y="310">商品/库存/优惠券 · 加购/结算/售后操作卡 · 价格追踪 · 订单状态</text>
+<!-- 模型层 -->
+<rect fill="#7c3aed" height="50" rx="8" width="920" x="40" y="340"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="370">⑥ 模型层 models/</text>
+<text fill="white" font-size="14" x="270" y="370">LLM Gateway · 模型路由 · 推理参数 · Judge/Planner分级调用</text>
+<!-- 反馈层 -->
+<rect fill="#ec4899" height="50" rx="8" width="920" x="40" y="400"></rect>
+<text fill="white" font-size="16" font-weight="bold" x="60" y="430">⑦ 反馈层 feedback/</text>
+<text fill="white" font-size="14" x="280" y="430">用户反馈 · LLM-as-Judge · 数据飞轮 · SFT/RL 训练</text>
+<defs><marker id="arrow" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#1e293b"></path></marker></defs>
+</svg>
+</div>
+<div class="tip"><b>分层动机一句话</b>：业务层负责场景和状态，数据层把"黑盒 LLM 推理"前置成"白盒规则处理"，模型应用层负责 RAG/Planner/Executor，工具层和模型层分别治理外部能力与模型调用，Feedback 负责可观测和训练闭环。</div>
+<div class="hl-must" style="margin-top:12px;">
+    面试官必问：<b>为什么要分七层？三层不行吗？</b><br/>
+    答：孕产人群禁忌在哪层处理？工具崩了怎么降级？训练数据怎么自动收集？这些都需要独立层承接。<b>分层=稳定接口和职责边界</b>。
+  </div>
+<div class="page-num">4 / 26</div>
+</section><section class="slide">
+<h2>2.1 七层是逻辑分层，线上是服务化治理</h2>
+<div class="q">面试时要区分两件事：<b>七层</b>讲 Agent 能力边界，<b>线上服务</b>讲生产治理、状态恢复、审计和指标。</div>
+<table>
+<tr><th>线上服务</th><th>承接能力</th><th>关键生产细节</th></tr>
+<tr><td>API Gateway</td><td>业务入口</td><td>鉴权、限流、渠道识别、幂等键</td></tr>
+<tr><td>Agent Orchestrator</td><td>七层主链路编排</td><td>串联 Query、Memory、RAG、Planner、Executor</td></tr>
+<tr><td>Workflow / 状态机</td><td>业务编排</td><td>checkpoint、断点续跑、用户确认、失败补偿</td></tr>
+<tr><td>LLM Gateway</td><td>模型层</td><td>模型路由、灰度、限流、供应商降级、回滚</td></tr>
+<tr><td>RAG / Memory / Tool Service</td><td>核心能力服务</td><td>索引版本、画像权限、工具 schema、幂等和审计</td></tr>
+<tr><td>Async Queue + Trace/Metrics</td><td>反馈与治理</td><td>Judge、画像更新、样本导出、告警、指标归因</td></tr>
+</table>
+<div class="hl-must" style="margin-top:14px;">
+    必考：<b>断点续跑和异步调度在哪？</b><br/>
+    答：断点续跑、用户确认、状态持久化通常在 <b>Workflow/业务编排层</b>；Judge、画像更新、样本导出进入 <b>Async Queue</b>，不阻塞首答。
+  </div>
+<div class="page-num">4+ / 26</div>
+</section><section class="slide">
+<h2>2.2 巨型 Prompt 反例 vs 分层架构</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>❌ 单体 Agent</h3>
+<div class="code">
+<span class="c"># 看起来很简洁，工程上是灾难</span>
+agent = create_agent(
+    llm=llm,
+    tools=[search, recommend,
+           recipe, weather, ...50+ tools],
+    system_prompt=<span class="s">"你是导购，需要..."</span>
+)<br/>
+<span class="c"># 问题：</span>
+<span class="c"># 1. system_prompt 越长越混乱</span>
+<span class="c"># 2. 50 个工具 LLM 选不准</span>
+<span class="c"># 3. 算法+业务+工程互相阻塞</span>
+</div>
+</div>
+<div class="card good">
+<h3>✅ 七层架构</h3>
+<div class="code">
+<span class="c"># 业务层（场景与状态）</span>
+class <span class="k">ShoppingBusiness</span>:
+    def process(query):
+        <span class="c"># 调用 core 编排</span>
+<span class="c"># 数据层（前置改写）</span>
+query = rewriter.rewrite(query, persona)<br/>
+<span class="c"># 记忆层（精准画像）</span>
+persona = mem0.get(user_id, query)<br/>
+<span class="c"># 模型应用层（知识增强 + 规划执行）</span>
+knowledge = rag.query(query, persona)<br/>
+plan = planner.plan(query, persona, tools)<br/>
+<span class="c"># 工具层（高可用工具调用）</span>
+@enterprise_retry
+def search_product(...): ...
+      </div>
+</div>
+</div>
+<div class="page-num">5 / 26</div>
+</section><section class="slide">
+<h2>3. Agent 框架 · 自研导购 Agent 编排</h2>
+<div class="q">v1 用 LangChain 跑通业务很快，但 3 个月后被三件事逼到必须自研：<b>训推 Prompt 不一致 / 框架开销 200ms / 轨迹格式不能直喂 GRPO</b>。</div>
+<div class="two-col">
+<div class="card bad">
+<h3>❌ LangChain 的 6 大痛点</h3>
+<ol style="font-size:14px">
+<li>抽象 20+ 层调用栈，排错难</li>
+<li>每个小版本 BC 都可能断</li>
+<li>框架开销 200-300ms / 次</li>
+<li><b>训推 Prompt 不一致</b>（推理时被 PromptTemplate 包，训练时是 Chat Template）</li>
+<li>流式响应深度定制困难</li>
+<li>callback 轨迹非标准，每周 8h ETL 才能喂 GRPO</li>
+</ol>
+</div>
+<div class="card good">
+<h3>✅ 自研框架</h3>
+<ul style="font-size:14px">
+<li>① <b>Tool Hub</b>：装饰器统一注册 schema / 限流 / 权限</li>
+<li>② <b>Planner Engine</b>：强制 JSON Schema 校验 + 重试</li>
+<li>③ <b>Executor Engine</b>：流式 + 并发 + Span 埋点</li>
+<li>④ <b>Trace Layer</b>：原生输出 (state, thought, tool, obs) 直接喂 GRPO，<b>零 ETL</b></li>
+<li>⑤ <b>ChatTemplate Lock</b>：训推同一份 jinja，CI Diff = 0</li>
+</ul>
+</div>
+</div>
+<h3 style="margin-top:18px">关键指标对比</h3>
+<table>
+<tr><th>指标</th><th>LangChain 基线</th><th>自研目标</th><th>提升</th></tr>
+<tr><td>单次框架开销</td><td>200-300ms</td><td><b>&lt; 80ms</b></td><td>-65%</td></tr>
+<tr><td>训推 Template Diff</td><td>不一致</td><td><b>= 0（CI 守门）</b></td><td>质变</td></tr>
+<tr style="background:#dcfce7"><td><b>轨迹 ETL 工时</b></td><td>8 小时/周</td><td><b>0（原生兼容）</b></td><td><b>-100%</b></td></tr>
+<tr><td>Bug 定位时长</td><td>4 小时</td><td><b>30 分钟</b></td><td>-87%</td></tr>
+</table>
+<div class="tip">迁移策略 <b>渐进式三阶段</b>：Phase 1（2 周替 Tool）→ Phase 2（4 周替 Planner/Executor + Shadow Mode 1 周）→ Phase 3（2 周补 Trace + Template Lock）。每阶段对比业务指标确保零回归。</div>
+<div class="hl-must" style="margin-top:10px;">
+  必考：<b>为什么自研替代 LangChain？ChatTemplate Lock 怎么实现？</b><br/>
+  三件事逼出来：①训推不一致（格式差异导致线上断崖，排查2周）②框架开销200ms（占TTFT的20%）③轨迹ETL 8h/周。<br/>
+  ChatTemplate Lock：根目录唯一 chat_template.jinja，CI每次commit自动diff，<b>必须为0才能合并</b>。
+</div>
+<div class="page-num">16 / 27</div>
+</section><section class="slide">
+<h2>4. 数据层 · Query 改写</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 230" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#fef2f2" height="80" rx="10" stroke="#ef4444" stroke-width="2" width="170" x="10" y="80"></rect>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="95" y="110">原始口语 Query</text>
+<text fill="#7f1d1d" font-size="12" text-anchor="middle" x="95" y="135">"那个能榨汁的玩意儿"</text>
+<path d="M 185 120 L 230 120" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#eff6ff" height="160" rx="10" stroke="#2563eb" stroke-width="2" width="200" x="235" y="40"></rect>
+<text fill="#1e40af" font-size="14" font-weight="bold" text-anchor="middle" x="335" y="65">QueryRewriter (T=0.1)</text>
+<text fill="#1e293b" font-size="12" text-anchor="middle" x="335" y="90">① 实体提取</text>
+<text fill="#1e293b" font-size="12" text-anchor="middle" x="335" y="110">② 指代消解</text>
+<text fill="#1e293b" font-size="12" text-anchor="middle" x="335" y="130">③ 画像注入</text>
+<text fill="#1e293b" font-size="12" text-anchor="middle" x="335" y="150">④ 纠错清洗</text>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="335" y="180">熔断：&gt;3 倍原长丢弃</text>
+<rect fill="#f0fdf4" height="60" rx="10" stroke="#10b981" stroke-width="2" width="170" x="465" y="20"></rect>
+<text fill="#065f46" font-size="13" font-weight="bold" text-anchor="middle" x="550" y="48">Mem0 画像</text>
+<text fill="#065f46" font-size="11" text-anchor="middle" x="550" y="68">中端 · 性价比</text>
+<path d="M 550 80 L 550 100" marker-end="url(#a)" stroke="#10b981" stroke-width="2"></path>
+<path d="M 465 110 L 435 110" marker-end="url(#a)" stroke="#10b981" stroke-width="2"></path>
+<path d="M 440 120 L 485 120" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#f0fdf4" height="80" rx="10" stroke="#10b981" stroke-width="2" width="240" x="490" y="80"></rect>
+<text fill="#065f46" font-size="14" font-weight="bold" text-anchor="middle" x="610" y="108">改写后 Query</text>
+<text fill="#064e3b" font-size="12" text-anchor="middle" x="610" y="135">"推荐适合性价比的榨汁机"</text>
+<path d="M 735 120 L 780 120" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fef3c7" height="80" rx="10" stroke="#f59e0b" stroke-width="2" width="200" x="785" y="80"></rect>
+<text fill="#92400e" font-size="14" font-weight="bold" text-anchor="middle" x="885" y="108">下游 Agent/RAG</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="885" y="135">工具选择正确率 ↑</text>
+<defs><marker id="a" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="two-col">
+<div class="card">
+<h3>为什么必须前置改写</h3>
+<ul>
+<li>口语化干扰向量检索</li>
+<li>意图模糊 → 工具乱选</li>
+<li>指代不清 → 多轮对话崩</li>
+</ul>
+</div>
+<div class="card warn">
+<h3>三道兜底</h3>
+<ul>
+<li>字数熔断（&gt;3 倍原长 → 用原 Query）</li>
+<li>异常捕获 → 平滑降级</li>
+<li>性能旁路：极短输入跳过 LLM</li>
+</ul>
+</div>
+</div>
+<div class="hl-hot" style="margin-top:10px;">
+  高频追问：<b>Query改写失败了怎么办？</b><br/>
+  答：三道防线——字数熔断（超原文3倍放弃）+ 异常捕获（超时用原始Query）+ <b>召回率监控</b>（改写后召回率下降则回退）。验证有效性：对比改写前后Recall@K。
+</div>
+<div class="page-num">6 / 26</div>
+</section><section class="slide">
+<h2>5. 记忆机制 · 为什么是 Mem0？</h2>
+<table>
+<tr><th>维度</th><th>Buffer Memory</th><th>纯向量库</th><th>Zep</th><th>Mem0 ✅</th></tr>
+<tr><td>工作原理</td><td>滑窗历史</td><td>Embedding+余弦</td><td>独立服务</td><td><b>LLM+知识图谱+向量</b></td></tr>
+<tr><td>冲突处理</td><td>无</td><td>无</td><td>一般</td><td><b>LLM 自动 Add/Update/Delete</b></td></tr>
+<tr><td>检索精度</td><td>差</td><td>较好</td><td>极好</td><td><b>极好（Contextual）</b></td></tr>
+<tr><td>Token 消耗</td><td>极高</td><td>较低</td><td>较低</td><td><b>极低（按需抽取）</b></td></tr>
+<tr><td>部署</td><td>轻但弱</td><td>需写大量 CRUD</td><td>重</td><td><b>轻且强（SDK）</b></td></tr>
+</table>
+<div class="q">"我喜欢吃辣 → 长痘了不能吃辣" 这种<b>记忆覆盖</b>，传统方案都搞不定，Mem0 内嵌 LLM 自动判定。</div>
+<div class="card good">
+<h3>Mem0 在本项目的两个关键调用</h3>
+<div class="code"><span class="c"># 1. 自动化记忆推断</span>
+mem.add(<span class="s">"用户把高端SKU加入购物车"</span>, user_id)
+<span class="c"># 内部 LLM 自动判定：Add / Update / Ignore</span><br/>
+<span class="c"># 2. 意图导向的上下文检索</span>
+context = mem.search(query=<span class="s">"推荐晨间场景"</span>, user_id)
+<span class="c"># 只召回与意图相关的记忆，过滤无关</span></div>
+</div>
+<div class="hl-must" style="margin-top:10px;">
+    必考：<b>Mem0 的 Update 和 Delete 使用场景有什么区别？</b><br/>
+    Update：同一维度内的偏好变化（喜欢辣→不辣，是同一口味维度的更新）<br/>
+    Delete：临时状态消失后彻底清除（孕期→产后，不是更新而是删除孕期标签，否则变成误导性的"曾经孕期"）<br/>
+<b>用错会导致永久保留错误状态，是导购场景的安全红线。</b>
+</div>
+<div class="page-num">7 / 26</div>
+</section><section class="slide">
+<h2>5.1 行业调研 · ChatGPT Memory</h2>
+<div class="q">🔑 最关键发现：<b>No Vector Databases, No RAG over conversation history</b>——不用向量库也不做全量 RAG，用四层渐进注入的轻量架构换取极致响应速度。</div>
+<div class="two-col" style="gap:24px; margin-top:12px;">
+<div>
+<h3 style="margin-top:0">四层上下文架构</h3>
+<div class="svg-wrap">
+<svg style="width:100%" viewbox="0 0 420 310" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="cg-user" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#1a73e8"></stop><stop offset="100%" stop-color="#4285f4"></stop></lineargradient>
+<lineargradient id="cg-mem" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#34a853"></stop><stop offset="100%" stop-color="#4caf50"></stop></lineargradient>
+<lineargradient id="cg-rec" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#f59e0b"></stop><stop offset="100%" stop-color="#fbbf24"></stop></lineargradient>
+<lineargradient id="cg-sess" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#ea4335"></stop><stop offset="100%" stop-color="#ef5350"></stop></lineargradient>
+</defs>
+<!-- 用户 -->
+<ellipse cx="60" cy="20" fill="#e8f0fe" rx="50" ry="16" stroke="#1a73e8" stroke-width="1.5"></ellipse>
+<text fill="#1a73e8" font-size="13" font-weight="bold" text-anchor="middle" x="60" y="25">👤 用户请求</text>
+<!-- 箭头到 Context Builder -->
+<line marker-end="url(#arr)" stroke="#94a3b8" stroke-width="1.5" x1="60" x2="60" y1="36" y2="56"></line>
+<!-- Context Builder -->
+<rect fill="#fef9e7" height="30" rx="6" stroke="#f59e0b" stroke-width="1.5" width="100" x="10" y="56"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle" x="60" y="76">Context Builder</text>
+<!-- 分支箭头 -->
+<line marker-end="url(#arr)" stroke="#94a3b8" stroke-width="1.5" x1="110" x2="170" y1="71" y2="100"></line>
+<line marker-end="url(#arr)" stroke="#94a3b8" stroke-width="1.5" x1="110" x2="170" y1="71" y2="148"></line>
+<line marker-end="url(#arr)" stroke="#94a3b8" stroke-width="1.5" x1="110" x2="170" y1="71" y2="196"></line>
+<line marker-end="url(#arr)" stroke="#94a3b8" stroke-width="1.5" x1="110" x2="170" y1="71" y2="244"></line>
+<!-- L1 Session Metadata -->
+<rect fill="#e8f0fe" height="38" rx="6" stroke="#1a73e8" stroke-width="1.5" width="230" x="170" y="86"></rect>
+<text fill="#1a73e8" font-size="12" font-weight="bold" x="183" y="103">🔵 Session Metadata（短暂元数据）</text>
+<text fill="#5f6368" font-size="10" x="183" y="118">设备 · 时区 · 订阅等级 · 地理位置 · 用完即焚</text>
+<!-- L2 User Memory -->
+<rect fill="#e6f4ea" height="38" rx="6" stroke="#34a853" stroke-width="1.5" width="230" x="170" y="134"></rect>
+<text fill="#137333" font-size="12" font-weight="bold" x="183" y="151">🟢 User Memory（长期用户画像）</text>
+<text fill="#5f6368" font-size="10" x="183" y="166">~33 个显式事实 · 限制 1200-1750 词</text>
+<!-- L3 Recent Summary -->
+<rect fill="#fef9e7" height="38" rx="6" stroke="#f59e0b" stroke-width="1.5" width="230" x="170" y="182"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" x="183" y="199">🟡 Recent Summary（近期对话摘要）</text>
+<text fill="#5f6368" font-size="10" x="183" y="214">~15 条对话 Title+Snippet · 轻量 RAG 替代</text>
+<!-- L4 Current Session -->
+<rect fill="#fce8e6" height="38" rx="6" stroke="#ea4335" stroke-width="1.5" width="230" x="170" y="230"></rect>
+<text fill="#c5221f" font-size="12" font-weight="bold" x="183" y="247">🔴 Current Session（当前会话）</text>
+<text fill="#5f6368" font-size="10" x="183" y="262">滑动窗口 · 受模型 Context Window 限制</text>
+<!-- 合并箭头到 GPT -->
+<line stroke="#94a3b8" stroke-dasharray="3,2" stroke-width="1" x1="400" x2="415" y1="105" y2="155"></line>
+<line stroke="#94a3b8" stroke-dasharray="3,2" stroke-width="1" x1="400" x2="415" y1="153" y2="155"></line>
+<line stroke="#94a3b8" stroke-dasharray="3,2" stroke-width="1" x1="400" x2="415" y1="201" y2="155"></line>
+<line stroke="#94a3b8" stroke-dasharray="3,2" stroke-width="1" x1="400" x2="415" y1="249" y2="155"></line>
+<!-- GPT 输出 -->
+<ellipse cx="60" cy="293" fill="#10a37f" rx="50" ry="14" stroke="#0d8f6e" stroke-width="1.5"></ellipse>
+<text fill="white" font-size="12" font-weight="bold" text-anchor="middle" x="60" y="297">🤖 GPT 响应</text>
+<!-- 后台异步更新说明 -->
+<text fill="#94a3b8" font-size="10" x="170" y="293">后台异步：意图识别 → 更新 User Memory / 生成 Summary</text>
+<!-- 箭头标记 -->
+<defs><marker id="arr" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"></path></marker></defs>
+</svg>
+</div>
+</div>
+<div>
+<h3 style="margin-top:0">关键特性</h3>
+<div class="card" style="margin-bottom:10px;">
+<b>📋 User Memory 上限严格</b>
+<p style="font-size:16px;margin:6px 0 0">约 33 个显式事实，限制 1200~1750 词，保持高信噪比。对应 OpenClaw Memory 的 MEMORY.md 设计理念——精准而非全面。</p>
+</div>
+<div class="card" style="margin-bottom:10px;">
+<b>📰 Summary 替代 RAG</b>
+<p style="font-size:16px;margin:6px 0 0">15 条对话的"标题+核心片段"直接注入上下文，以极低 Token 成本实现跨对话连贯性，避免向量检索的高延迟。</p>
+</div>
+<div class="card good" style="margin-bottom:10px;">
+<b>🌡️ Session Metadata 环境感知</b>
+<p style="font-size:16px;margin:6px 0 0">每次对话注入设备类型、暗黑模式、活跃度等环境信息，模型无需用户说明即可做"手机端给简短答案"等自然适应。</p>
+</div>
+<div class="card bad">
+<b>⚠️ 短板</b>
+<p style="font-size:16px;margin:6px 0 0">~33 条事实上限 → 长期用户信息必然丢失；没有显式遗忘机制；无法支持 Agent 轨迹记录。</p>
+</div>
+</div>
+</div>
+<div class="page-num">8 / 28</div>
+</section><section class="slide">
+<h2>5.2 行业调研 · OpenClaw（文件即记忆）</h2>
+<div class="q">核心理念：<b>File as Memory</b>——所有记忆均以纯 Markdown 文件存储，人类用户可随时直接查阅和编辑，完全透明可审计。</div>
+<div class="two-col" style="gap:24px; margin-top:10px;">
+<div>
+<h3 style="margin-top:0">三层文件存储</h3>
+<div class="card" style="border-left-color:#1a73e8; margin-bottom:10px;">
+<b style="color:#1a73e8">📓 短期 / 工作记忆</b><br/>
+<code style="font-size:13px;color:#5f6368">memory/YYYY-MM-DD.md</code>
+<p style="font-size:15px;margin:6px 0 0">每日流水账笔记、对话观察记录。不全量注入 Prompt，建立索引后由 Agent 通过 <code>memory_search</code> 工具主动检索。</p>
+</div>
+<div class="card" style="border-left-color:#34a853; margin-bottom:10px;">
+<b style="color:#34a853">📋 长期记忆</b><br/>
+<code style="font-size:13px;color:#5f6368">MEMORY.md（上限 10,000 字符）</code>
+<p style="font-size:15px;margin:6px 0 0">高度精简的持久化事实、用户偏好和核心决策。每次会话启动时<b>全量注入</b> System Prompt，超过上限触发裁断清理。</p>
+</div>
+<div class="card" style="border-left-color:#9c27b0; margin-bottom:10px;">
+<b style="color:#9c27b0">💭 审查整合层</b><br/>
+<code style="font-size:13px;color:#5f6368">DREAMS.md</code>
+<p style="font-size:15px;margin:6px 0 0">Dreaming 机制产出的"梦境日记"，供人工审查 AI 自动提炼的记忆内容，是透明度和溯源的关键。</p>
+</div>
+</div>
+<div>
+<h3 style="margin-top:0">🌙 Dreaming 三阶段巩固机制</h3>
+<div class="svg-wrap">
+<svg style="width:100%" viewbox="0 0 380 280" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#fef9e7" height="30" rx="6" stroke="#f59e0b" stroke-width="1.5" width="120" x="130" y="8"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle" x="190" y="27">⏰ Cron 定时任务</text>
+<line marker-end="url(#arr2)" stroke="#94a3b8" stroke-width="1.5" x1="190" x2="190" y1="38" y2="55"></line>
+<rect fill="#e8f0fe" height="34" rx="6" stroke="#1a73e8" stroke-width="1.5" width="220" x="80" y="58"></rect>
+<text fill="#1a73e8" font-size="12" font-weight="bold" text-anchor="middle" x="190" y="73">Phase 1 · Light 浅睡</text>
+<text fill="#5f6368" font-size="10" text-anchor="middle" x="190" y="87">读取近期日志 · 过滤清洗排序</text>
+<line marker-end="url(#arr2)" stroke="#94a3b8" stroke-width="1.5" x1="190" x2="190" y1="92" y2="109"></line>
+<rect fill="#e6f4ea" height="42" rx="6" stroke="#34a853" stroke-width="1.5" width="220" x="80" y="112"></rect>
+<text fill="#137333" font-size="12" font-weight="bold" text-anchor="middle" x="190" y="129">Phase 2 · REM 快速眼动</text>
+<text fill="#5f6368" font-size="10" text-anchor="middle" x="190" y="143">生成拟人化梦境日记 · 提取候选记忆</text>
+<line marker-end="url(#arr2-p)" stroke="#9c27b0" stroke-dasharray="4,2" stroke-width="1.5" x1="300" x2="340" y1="133" y2="133"></line>
+<rect fill="#f3e8ff" height="26" rx="4" stroke="#9c27b0" stroke-width="1" width="36" x="340" y="120"></rect>
+<text fill="#7b1fa2" font-size="9" font-weight="bold" text-anchor="middle" x="358" y="132">DREAMS</text>
+<text fill="#9c27b0" font-size="8" text-anchor="middle" x="358" y="142">.md</text>
+<line marker-end="url(#arr2)" stroke="#94a3b8" stroke-width="1.5" x1="190" x2="190" y1="154" y2="171"></line>
+<rect fill="#fce8e6" height="42" rx="6" stroke="#ea4335" stroke-width="1.5" width="220" x="80" y="174"></rect>
+<text fill="#c5221f" font-size="12" font-weight="bold" text-anchor="middle" x="190" y="191">Phase 3 · Deep 深度睡眠</text>
+<text fill="#5f6368" font-size="10" text-anchor="middle" x="190" y="206">多维打分：召回率 · 多样性 · 频率</text>
+<line marker-end="url(#arr2)" stroke="#94a3b8" stroke-width="1.5" x1="190" x2="190" y1="216" y2="233"></line>
+<polygon fill="#fef9e7" points="190,236 230,255 190,274 150,255" stroke="#f59e0b" stroke-width="1.5"></polygon>
+<text fill="#92400e" font-size="10" font-weight="bold" text-anchor="middle" x="190" y="252">分数达标?</text>
+<line marker-end="url(#arr2-g)" stroke="#34a853" stroke-width="1.5" x1="230" x2="300" y1="255" y2="255"></line>
+<rect fill="#e6f4ea" height="26" rx="4" stroke="#34a853" stroke-width="1.5" width="75" x="300" y="242"></rect>
+<text fill="#137333" font-size="10" font-weight="bold" text-anchor="middle" x="337" y="255">🏆 晋升</text>
+<text fill="#5f6368" font-size="9" text-anchor="middle" x="337" y="265">MEMORY.md</text>
+<line marker-end="url(#arr2-r)" stroke="#ea4335" stroke-width="1.5" x1="150" x2="70" y1="255" y2="255"></line>
+<rect fill="#fce8e6" height="26" rx="4" stroke="#ea4335" stroke-width="1" width="65" x="5" y="242"></rect>
+<text fill="#c5221f" font-size="9" text-anchor="middle" x="37" y="252">保留短期</text>
+<text fill="#5f6368" font-size="8" text-anchor="middle" x="37" y="263">日期.md</text>
+<text fill="#137333" font-size="10" font-weight="bold" x="260" y="251">Yes</text>
+<text fill="#ea4335" font-size="10" font-weight="bold" x="112" y="251">No</text>
+<defs>
+<marker id="arr2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"></path></marker>
+<marker id="arr2-g" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#34a853"></path></marker>
+<marker id="arr2-r" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#ea4335"></path></marker>
+<marker id="arr2-p" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#9c27b0"></path></marker>
+</defs>
+</svg>
+</div>
+<div class="tip" style="margin-top:8px;">Auto-flush：长对话触发上下文压缩前，强制 Agent 先将重要事实写入记忆文件，防止信息丢失。</div>
+</div>
+</div>
+<div class="page-num">9 / 28</div>
+</section><section class="slide">
+<h2>5.3 行业调研 · Hermes Agent（自我进化）</h2>
+<div class="q">核心理念：<b>Self-improving</b>——不只记录"是什么"，更记录"怎么做"。成功完成复杂任务后自动编译为可复用 Skill，形成"肌肉记忆"。<span class="tag good">Nous Research · 16.8k ⭐</span></div>
+<div class="two-col" style="gap:24px; margin-top:10px;">
+<div>
+<h3 style="margin-top:0">两个核心记忆文件</h3>
+<div class="card" style="border-left-color:#1a73e8; margin-bottom:12px;">
+<b style="color:#1a73e8">📄 MEMORY.md</b>
+<span class="tag" style="float:right">上限 2200 字符 · ~800 tokens</span>
+<p style="font-size:15px;margin:8px 0 0">Agent 的个人笔记：环境事实、项目规范、工具特性、已完成工作。会话启动时以"冻结快照"方式注入 System Prompt，会话中的写入变更在下次会话生效（利于 LLM prefix cache）。</p>
+</div>
+<div class="card" style="border-left-color:#34a853; margin-bottom:12px;">
+<b style="color:#34a853">👤 USER.md</b>
+<span class="tag good" style="float:right">上限 1375 字符 · ~500 tokens</span>
+<p style="font-size:15px;margin:8px 0 0">用户画像文件：身份信息、偏好习惯、沟通风格、工作流、时区、技术水平。条目以 § 分隔，支持 <b>add / replace / remove</b> 三个操作，内置注入攻击检测。</p>
+</div>
+<div class="card bad">
+<b>⚠️ 导购场景的短板</b>
+<p style="font-size:15px;margin:6px 0 0">程序性记忆（Skill）是核心竞争力，但<b>用户长期画像的高阶抽象弱</b>——"喜欢辣"不会被自动聚合，只有任务级别的执行路径被记住，不适合存消费偏好。</p>
+</div>
+</div>
+<div>
+<h3 style="margin-top:0">🔄 Learning Loop 技能自动生成</h3>
+<div class="svg-wrap">
+<svg style="width:100%" viewbox="0 0 360 270" xmlns="http://www.w3.org/2000/svg">
+<!-- 前台区域 -->
+<rect fill="#f8fafc" height="125" rx="8" stroke="#e2e8f0" stroke-width="1.5" width="200" x="5" y="5"></rect>
+<text fill="#64748b" font-size="11" font-weight="bold" text-anchor="middle" x="105" y="22">前台 · 任务执行</text>
+<!-- 用户 -->
+<ellipse cx="35" cy="48" fill="#e8f0fe" rx="28" ry="14" stroke="#1a73e8" stroke-width="1.5"></ellipse>
+<text fill="#1a73e8" font-size="11" font-weight="bold" text-anchor="middle" x="35" y="52">👤 用户</text>
+<!-- Hermes Agent -->
+<rect fill="#1a73e8" height="28" rx="5" stroke="none" width="90" x="75" y="38"></rect>
+<text fill="white" font-size="11" font-weight="bold" text-anchor="middle" x="120" y="55">Hermes Agent</text>
+<!-- 启动时读取 -->
+<text fill="#64748b" font-size="9" text-anchor="middle" x="105" y="80">启动时读取 MEMORY.md / USER.md</text>
+<!-- 执行循环 -->
+<rect fill="#f1f5f9" height="30" rx="5" stroke="#cbd5e1" stroke-width="1" width="170" x="25" y="90"></rect>
+<text fill="#475569" font-size="11" text-anchor="middle" x="110" y="109">规划与执行循环直到成功</text>
+<line marker-end="url(#arr3)" stroke="#94a3b8" stroke-width="1.5" x1="35" x2="75" y1="62" y2="52"></line>
+<line marker-end="url(#arr3)" stroke="#94a3b8" stroke-width="1.5" x1="120" x2="120" y1="66" y2="90"></line>
+<!-- 后台区域 -->
+<rect fill="#fef9e7" height="120" rx="8" stroke="#f59e0b" stroke-width="1.5" width="200" x="5" y="145"></rect>
+<text fill="#92400e" font-size="11" font-weight="bold" text-anchor="middle" x="105" y="162">后台 · 学习进化</text>
+<!-- 触发条件 -->
+<rect fill="#fef3c7" height="28" rx="5" stroke="#f59e0b" stroke-width="1.5" width="180" x="15" y="170"></rect>
+<text fill="#92400e" font-size="10" font-weight="bold" text-anchor="middle" x="105" y="181">触发：工具调用 &gt; 5次 且任务成功</text>
+<text fill="#78350f" font-size="9" text-anchor="middle" x="105" y="193">↓ 反思解决路径</text>
+<!-- 编译为 Skill -->
+<rect fill="#e6f4ea" height="28" rx="5" stroke="#34a853" stroke-width="1.5" width="160" x="25" y="205"></rect>
+<text fill="#137333" font-size="10" font-weight="bold" text-anchor="middle" x="105" y="218">🤖 大模型自动编译</text>
+<text fill="#5f6368" font-size="9" text-anchor="middle" x="105" y="230">生成可复用 Skill 代码文件</text>
+<!-- Curator -->
+<line marker-end="url(#arr3-g)" stroke="#34a853" stroke-width="1.5" x1="120" x2="120" y1="198" y2="205"></line>
+<line marker-end="url(#arr3)" stroke="#94a3b8" stroke-dasharray="4,2" stroke-width="1.5" x1="120" x2="120" y1="120" y2="145"></line>
+<text fill="#94a3b8" font-size="9" x="127" y="136">执行完成</text>
+<!-- Skill → 右侧 -->
+<line marker-end="url(#arr3-g)" stroke="#34a853" stroke-width="1.5" x1="205" x2="240" y1="218" y2="218"></line>
+<rect fill="#e6f4ea" height="28" rx="5" stroke="#34a853" stroke-width="1.5" width="110" x="240" y="205"></rect>
+<text fill="#137333" font-size="10" font-weight="bold" text-anchor="middle" x="295" y="218">📦 新 Skill 文件</text>
+<text fill="#5f6368" font-size="9" text-anchor="middle" x="295" y="229">本地脚本/配置</text>
+<!-- Skill 回到 Agent -->
+<line marker-end="url(#arr3-g)" stroke="#34a853" stroke-dasharray="4,2" stroke-width="1.5" x1="295" x2="295" y1="205" y2="52"></line>
+<line marker-end="url(#arr3-g)" stroke="#34a853" stroke-dasharray="4,2" stroke-width="1.5" x1="295" x2="165" y1="52" y2="52"></line>
+<text fill="#137333" font-size="9" writing-mode="tb" x="305" y="135">下次直接调用</text>
+<!-- Curator 馆长 -->
+<rect fill="#f8fafc" height="50" rx="6" stroke="#cbd5e1" stroke-width="1.5" width="130" x="220" y="145"></rect>
+<text fill="#475569" font-size="10" font-weight="bold" text-anchor="middle" x="285" y="164">🗄️ Curator 馆长</text>
+<text fill="#64748b" font-size="9" text-anchor="middle" x="285" y="178">定期扫描废弃技能</text>
+<text fill="#ea4335" font-size="9" text-anchor="middle" x="285" y="190">→ Archive 归档库</text>
+<defs>
+<marker id="arr3" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"></path></marker>
+<marker id="arr3-g" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0,0 L0,6 L8,3 z" fill="#34a853"></path></marker>
+</defs>
+</svg>
+</div>
+</div>
+</div>
+<div class="page-num">10 / 28</div>
+</section><section class="slide">
+<h2>5.4 三大记忆机制综合对比</h2>
+<table style="font-size:15px;">
+<tr>
+<th>维度</th>
+<th>🤖 ChatGPT</th>
+<th>🦅 OpenClaw Memory</th>
+<th>🔱 Hermes</th>
+</tr>
+<tr>
+<td><b>核心理念</b></td>
+<td>极致无感体验，速度优先</td>
+<td>File as Memory，透明可审计</td>
+<td>自我进化，经验→技能闭环</td>
+</tr>
+<tr>
+<td><b>长期记忆上限</b></td>
+<td>1200~1750 词（~33 条事实）</td>
+<td>MEMORY.md 10,000 字符</td>
+<td>USER.md 1375 字符</td>
+</tr>
+<tr>
+<td><b>短期记忆</b></td>
+<td>近 15 条对话 Title+Snippet</td>
+<td>日期日志 + memory_search</td>
+<td>MEMORY.md / USER.md 快照注入</td>
+</tr>
+<tr>
+<td><b>记忆巩固机制</b></td>
+<td>后台意图识别异步更新</td>
+<td><span class="tag good">Dreaming 三阶段巩固</span></td>
+<td>Learning Loop 自动编译 Skill</td>
+</tr>
+<tr>
+<td><b>程序性记忆</b></td>
+<td><span class="tag warn">无，C 端不涉及代码级进化</span></td>
+<td><span class="tag warn">弱，主要治理事实记忆</span></td>
+<td><span class="tag good">极强，自动编译 Skill 复用</span></td>
+</tr>
+<tr>
+<td><b>环境感知</b></td>
+<td><span class="tag good">极强，Session Metadata 用完即焚</span></td>
+<td><span class="tag">中，靠文件分层和索引</span></td>
+<td><span class="tag">弱，偏业务技能执行</span></td>
+</tr>
+<tr>
+<td><b>透明可审计</b></td>
+<td><span class="tag warn">低，用户可见事实但推理不透明</span></td>
+<td><span class="tag good">极高，Markdown 文件可读可改</span></td>
+<td><span class="tag">中，文件可读，Skill 需 Curator 治理</span></td>
+</tr>
+<tr style="background:#dbeafe">
+<td><b>对导购的启示</b></td>
+<td>Session Metadata 环境感知 + 精简事实上限控 Token 成本</td>
+<td>文件式记忆 + Dreaming 控制画像质量</td>
+<td>Learning Loop 沉淀 Agent 执行技能</td>
+</tr>
+</table>
+<div class="tip" style="margin-top:12px;">🔑 <b>关键洞察：三者殊途同归于"结构化精简"</b>——ChatGPT 控制全局事实，OpenClaw Memory 用 Markdown 文件和 Dreaming 巩固事实，Hermes 把成功执行路径编译成 Skill，均验证了<b>高信噪比的结构化记忆比全量 RAG 更有效</b>。但三者都没有专门解决导购场景的"安全忌口分离 + 特殊人群时效管理"，这正是我们四层融合方案要补的空缺。</div>
+<div class="page-num">11 / 28</div>
+</section><section class="slide">
+<h2>5.5 最终方案：四层正交融合架构</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 380" xmlns="http://www.w3.org/2000/svg">
+<!-- L4 Global Persona -->
+<rect fill="url(#mlg4)" height="56" rx="8" stroke="#1e40af" stroke-width="2" width="760" x="120" y="20"></rect>
+<text fill="white" font-size="15" font-weight="bold" x="140" y="46">L4 全局结构化画像（永久层）</text>
+<text fill="white" font-size="11" x="140" y="64">借鉴 Mem0 · LLM 自动 Add/Update/Delete · 长期消费偏好 / 合规禁忌 / 价格区间</text>
+<!-- L3 OpenClaw File Memory -->
+<rect fill="url(#mlg3)" height="56" rx="8" stroke="#b45309" stroke-width="2" width="760" x="120" y="86"></rect>
+<text fill="white" font-size="15" font-weight="bold" x="140" y="112">L3 OpenClaw 文件记忆（场景层）</text>
+<text fill="white" font-size="11" x="140" y="130">借鉴 OpenClaw Memory · 日期日志 / MEMORY.md / DREAMS.md 分层存储 · 透明审查与异步巩固</text>
+<!-- L2 Working Memory -->
+<rect fill="url(#mlg2)" height="56" rx="8" stroke="#047857" stroke-width="2" width="760" x="120" y="152"></rect>
+<text fill="white" font-size="15" font-weight="bold" x="140" y="178">L2 工作记忆事实片段（短期层）</text>
+<text fill="white" font-size="11" x="140" y="196">借鉴 ChatGPT Memory · 后台 4B 小模型异步抽取本日"值得记的事实" · Session 当日有效</text>
+<!-- L1 Trajectory -->
+<rect fill="url(#mlg1)" height="56" rx="8" stroke="#7c2d12" stroke-width="2" width="760" x="120" y="218"></rect>
+<text fill="white" font-size="15" font-weight="bold" x="140" y="244">L1 Agent 调用轨迹（数据飞轮层）</text>
+<text fill="white" font-size="11" x="140" y="262">借鉴 Hermes · (State, Thought, Tool_call, Obs) 结构化存储 → 直接喂 SFT/RL 训练池</text>
+<!-- Router -->
+<rect fill="#1e293b" height="60" rx="10" stroke="#475569" stroke-width="2" width="360" x="320" y="290"></rect>
+<text fill="#fbbf24" font-size="14" font-weight="bold" text-anchor="middle" x="500" y="316">🧭 Memory Router（统一调度器）</text>
+<text fill="white" font-size="11" text-anchor="middle" x="500" y="336">按 Query 场景 + 意图正交拼接 L1~L4 子集 · Token 预算控制</text>
+<!-- 箭头：四层 → router -->
+<path d="M 500 274 L 500 288" marker-end="url(#mar)" stroke="#475569" stroke-width="2"></path>
+<!-- 箭头：router → 下游 -->
+<path d="M 500 350 L 500 370" marker-end="url(#mar)" stroke="#475569" stroke-width="2"></path>
+<defs>
+<lineargradient id="mlg4" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3b82f6"></stop><stop offset="1" stop-color="#1e40af"></stop></lineargradient>
+<lineargradient id="mlg3" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f59e0b"></stop><stop offset="1" stop-color="#b45309"></stop></lineargradient>
+<lineargradient id="mlg2" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#10b981"></stop><stop offset="1" stop-color="#047857"></stop></lineargradient>
+<lineargradient id="mlg1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ef4444"></stop><stop offset="1" stop-color="#7c2d12"></stop></lineargradient>
+<marker id="mar" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker>
+</defs>
+</svg>
+</div>
+<h3>融合方案 v.s. 单一 Mem0 的收益</h3>
+<table>
+<tr><th>指标</th><th>单一 Mem0</th><th>四层融合</th><th>提升</th></tr>
+<tr><td>跨场景画像准确率</td><td>78.3%</td><td><b>89.6%</b></td><td>+11.3pp</td></tr>
+<tr><td>Agent 多步任务成功率</td><td>92.1%</td><td><b>96.8%</b></td><td>+4.7pp</td></tr>
+<tr><td>平均上下文 Token</td><td>1,840</td><td><b>1,520</b></td><td>-17.4%</td></tr>
+<tr style="background:#dcfce7"><td>RL 训练数据可用率</td><td>41%</td><td><b>87%</b></td><td><b>+46pp</b>（L1 轨迹层贡献）</td></tr>
+</table>
+<div class="hl-must" style="margin-top:10px;">
+    必考：<b>Token 超预算时 Memory Router 优先丢哪一层？依据是什么？</b><br/>
+    优先级：L4 全局画像敏感度最高（最后丢）→ L2 当日工作记忆过期可丢 → L1 轨迹层最大但敏感度低（优先裁剪）。<br/>
+    这个优先级通过 AB 测试验证对回答质量影响最小。能说出「按敏感度分级」而不是随机丢，是工程经验的体现。
+  </div>
+<div class="page-num">9 / 26</div>
+</section><section class="slide">
+<h2>6. 画像动态更新：解耦写库</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 260" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#dbeafe" height="60" rx="8" stroke="#2563eb" stroke-width="2" width="160" x="20" y="100"></rect>
+<text fill="#1e40af" font-size="14" font-weight="bold" text-anchor="middle" x="100" y="130">对话 Agent</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="100" y="148">只读不写</text>
+<path d="M 185 130 L 235 130" marker-end="url(#b)" stroke="#475569" stroke-width="2"></path>
+<text fill="#475569" font-size="11" x="210" y="120">日志</text>
+<rect fill="#fef3c7" height="60" rx="8" stroke="#f59e0b" stroke-width="2" width="140" x="240" y="100"></rect>
+<text fill="#92400e" font-size="14" font-weight="bold" text-anchor="middle" x="310" y="130">Kafka MQ</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="310" y="148">异步队列</text>
+<path d="M 385 130 L 435 130" marker-end="url(#b)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#ede9fe" height="80" rx="8" stroke="#7c3aed" stroke-width="2" width="180" x="440" y="40"></rect>
+<text fill="#5b21b6" font-size="14" font-weight="bold" text-anchor="middle" x="530" y="68">旁路抽取服务</text>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="530" y="88">独立小模型/NLP</text>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="530" y="106">判断特征偏移</text>
+<rect fill="#fee2e2" height="80" rx="8" stroke="#dc2626" stroke-width="2" width="180" x="440" y="140"></rect>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="530" y="168">短期记忆</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="530" y="188">Redis 秒级同步</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="530" y="206">搜索 / 购物车</text>
+<path d="M 625 80 L 670 80" marker-end="url(#b)" stroke="#475569" stroke-width="2"></path>
+<path d="M 625 180 L 670 180" marker-end="url(#b)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#d1fae5" height="60" rx="8" stroke="#10b981" stroke-width="2" width="160" x="675" y="100"></rect>
+<text fill="#065f46" font-size="14" font-weight="bold" text-anchor="middle" x="755" y="125">长期画像</text>
+<text fill="#064e3b" font-size="11" text-anchor="middle" x="755" y="145">置信度+时间衰减</text>
+<path d="M 840 130 L 880 130" marker-end="url(#b)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fef9c3" height="60" rx="8" stroke="#ca8a04" stroke-width="2" width="100" x="885" y="100"></rect>
+<text fill="#713f12" font-size="13" font-weight="bold" text-anchor="middle" x="935" y="135">CDP</text>
+<defs><marker id="b" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="two-col">
+<div class="card bad">
+<h3>❌ 让 Agent 同步直写库</h3>
+<ul>
+<li>幻觉风险（误删核心标签）</li>
+<li>时延（用户感知变慢）</li>
+</ul>
+</div>
+<div class="card good">
+<h3>✅ 异步抽取 + Lambda 架构</h3>
+<ul>
+<li>短期 Redis 秒级 / 长期批处理</li>
+<li>时间衰减半衰期 → 防"一次手滑终身推荐"</li>
+</ul>
+</div>
+</div>
+<div class="page-num">10 / 26</div>
+</section><section class="slide">
+<h2>6.1 画像初始化与冷启动</h2>
+<div class="q"><b>文档 05 的结论</b>：冷启动不是先问一堆偏好，也不是直接拿大盘热点，而是按“站内最近行为 → 群体画像先验 → 热门猜你想问”逐层补足画像。</div>
+<div class="three-col">
+<div class="card good"><h3>① 站内最近行为优先</h3><ul><li>最近搜索、点击、加购、收藏</li><li>历史订单摘要与复购线索</li><li>例：近期搜“敏感肌精华” → 围绕敏感肌护肤探索</li></ul></div>
+<div class="card"><h3>② Look-alike 群体画像</h3><ul><li>渠道、地域、设备、时段、会员等级</li><li>同类用户行为作为排序先验</li><li>只做冷启动兜底，不写成永久个人偏好</li></ul></div>
+<div class="card warn"><h3>③ 热门猜你想问</h3><ul><li>类目热门问题与趋势入口</li><li>例：200元以内精华怎么选</li><li>用户点击或追问后，再写入短期记忆</li></ul></div>
+</div>
+<h3>画像更新频率控制</h3>
+<table>
+<tr><th>层级</th><th>数据示例</th><th>生命周期</th><th>用途</th></tr>
+<tr><td>当前会话状态</td><td>当前 Query、澄清槽位、候选商品、购物车操作卡</td><td>分钟到小时</td><td>支持本轮导购与指代消解</td></tr>
+<tr><td>短期行为轨迹</td><td>最近搜索、点击、加购、收藏、价格提醒</td><td>天级到周级</td><td>当前导购决策与复购唤醒</td></tr>
+<tr><td>长期画像</td><td>稳定类目偏好、价格带、过敏禁忌、特殊人群标签</td><td>月级以上，带衰减</td><td>跨会话个性化</td></tr>
+</table>
+<div class="tip">关键边界：一次临时搜索不会直接污染长期画像；孕产、疾病、过敏等安全画像需要更高确认门槛。</div>
+<div class="page-num">11 / 26</div>
+</section><section class="slide">
+<h2>7. 多轮澄清 · Planner 前的决策层</h2>
+<div class="q"><b>核心理念</b>：信息不足时先补关键槽位，不让 Planner 在缺预算、商品类型、人群或禁忌时盲目规划。</div>
+<div class="grid cols2">
+<div class="card"><h3>什么时候追问</h3><ul><li>缺商品类型、预算、使用人群、偏好/避雷</li><li>特殊人群、加购/结算/支付/售后操作卡场景优先追问</li><li>每次只问 1-2 个最小必要问题</li></ul></div>
+<div class="card"><h3>怎么保持连续</h3><ul><li>Session 写入 pending_clarification</li><li>用户补充后合并回原始 Query</li><li>继续进入 Planner → Executor → RAG/商品图谱/排序工具</li></ul></div>
+</div>
+<div class="interview-box"><div class="ibox-title">🎯 面试追问 · 澄清层</div><div class="ibox-row"><span class="iq">Q</span><span class="ia">怎么排查该问没问/不该问乱问？ → 看缺失槽位、置信度、澄清触发率、用户放弃率和补充后完成率。</span></div></div>
+<div class="page-num">澄清</div><div class="card warn" style="margin-top:10px;"><h3>购物决策前澄清</h3><ul><li>推荐前澄清：商品类型、预算、使用人群、偏好/禁忌。</li><li>交易/售后前澄清：具体 SKU、规格、数量、价格/库存快照、订单或售后对象。</li><li>信息不完整时不生成可点击操作卡，先追问最小必要问题。</li></ul></div>
+</section><section class="slide">
+<h2>8. Planner 子智能体 · 为什么需要</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>单体 ReAct Agent 的崩溃模式</h3>
+<ul>
+<li><b>工具幻觉</b>：凭空捏造工具/参数</li>
+<li><b>逻辑迷失</b>：多步任务中忘记原始目的，死循环重试</li>
+<li><b>上下文溢出</b>：所有思考结果混在一个 context，token 暴涨</li>
+</ul>
+<div class="tip">实测：复杂多步任务成功率仅 ~60%</div>
+</div>
+<div class="card good">
+<h3>Plan-and-Execute 方案</h3>
+<ul>
+<li><b>Planner</b>：只规划不执行（T=0.1）</li>
+<li><b>Executor</b>：严格按 plan 调工具</li>
+<li>规划/执行分离 → 错了能立刻定位</li>
+</ul>
+<div class="tip" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">复杂多步任务成功率 60% → 95%+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:10px;">
+  必考：<b>Planner T=0.1 为什么？JSON失败怎么处理？</b><br/>
+  T=0.1：剥夺创造力，让它只做确定性规划，不随机发挥。<br/>
+  失败处理：附上失败输出+具体报错重试（最多3次）→ 3次失败降级 fallback_plan（单步执行）。
+</div>
+<div class="page-num">12 / 26</div>
+</section><section class="slide">
+<h2>8.1 Plan-and-Execute 流程</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg">
+<!-- 用户 -->
+<rect fill="#1e293b" height="60" rx="8" width="120" x="20" y="140"></rect>
+<text fill="white" font-size="14" font-weight="bold" text-anchor="middle" x="80" y="170">用户请求</text>
+<text fill="white" font-size="11" text-anchor="middle" x="80" y="188">含图片+多需求</text>
+<path d="M 145 170 L 195 170" marker-end="url(#c)" stroke="#475569" stroke-width="2"></path>
+<!-- Planner -->
+<rect fill="#eff6ff" height="180" rx="12" stroke="#2563eb" stroke-width="3" width="220" x="200" y="80"></rect>
+<text fill="#1e40af" font-size="16" font-weight="bold" text-anchor="middle" x="310" y="108">🧠 Planner Agent</text>
+<text fill="#1e40af" font-size="12" text-anchor="middle" x="310" y="128">Qwen3.7 Max（低温规划）</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="310" y="148">输入：</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="310" y="166">改写 Query + Mem0 画像</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="310" y="184">+ tools_info 列表</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="310" y="208">输出：</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="310" y="226">严格 JSON</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="310" y="244">{steps:[{action, tool}...]}</text>
+<path d="M 425 170 L 475 170" marker-end="url(#c)" stroke="#475569" stroke-width="2"></path>
+<!-- Plan JSON -->
+<rect fill="#1e293b" height="220" rx="10" width="260" x="480" y="60"></rect>
+<text fill="#fde68a" font-family="monospace" font-size="13" x="490" y="85">{</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="500" y="105">"analysis": "用户要识图+搜",</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="500" y="125">"steps": [</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="145">{step_id:1,</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="163"> action:"识别图片",</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="181"> tool:"recognize_image"},</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="201">{step_id:2,</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="219"> action:"搜对应商品",</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="510" y="237"> tool:"search_product"}</text>
+<text fill="#e2e8f0" font-family="monospace" font-size="11" x="500" y="257">]</text>
+<text fill="#fde68a" font-family="monospace" font-size="13" x="490" y="275">}</text>
+<path d="M 745 170 L 795 170" marker-end="url(#c)" stroke="#475569" stroke-width="2"></path>
+<!-- Executor -->
+<rect fill="#f0fdf4" height="180" rx="12" stroke="#10b981" stroke-width="3" width="180" x="800" y="80"></rect>
+<text fill="#065f46" font-size="16" font-weight="bold" text-anchor="middle" x="890" y="108">⚙️ Executor</text>
+<text fill="#065f46" font-size="12" text-anchor="middle" x="890" y="128">流水线工人</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="890" y="155">按 plan 顺序调工具：</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="890" y="178">→ recognize_image</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="890" y="196">→ search_product</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="890" y="220">→ 生成最终回复</text>
+<!-- 收益条 -->
+<rect fill="#fef3c7" height="35" rx="8" width="960" x="20" y="290"></rect>
+<text fill="#92400e" font-size="14" font-weight="bold" text-anchor="middle" x="500" y="313">收益：可解释性大幅提升 · 多步成功率 60%→95%+ · 系统解耦（升级 Executor 不动 Planner）</text>
+<defs><marker id="c" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="page-num">13 / 26</div>
+</section><section class="slide">
+<h2>9. 混合 RAG · 单一向量检索的死穴</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>❌ 单一稠密向量检索</h3>
+<ul>
+<li><b>专有名词陷阱</b>："SK-II 神仙水"被语义泛化成"护肤水"</li>
+<li><b>速度瓶颈</b>：Embedding+向量库+LLM 生成，端到端 2-3s</li>
+<li><b>高并发不可承受</b>：C 端 QPS 一高 GPU 就爆</li>
+</ul>
+</div>
+<div class="card good">
+<h3>✅ 三层漏斗架构</h3>
+<p>① <b>极速防御</b> · 语义缓存（&lt;5ms）</p>
+<p>② <b>双路召回</b> · BM25 + Vector</p>
+<p>③ <b>精准狙击</b> · Cross-Encoder 重排</p>
+<div class="tip" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">TTFT -350ms · Token -28%</div>
+</div>
+</div>
+<div class="page-num">16 / 26</div>
+</section><section class="slide">
+<h2>9.1 Hybrid RAG 三层漏斗</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 380" xmlns="http://www.w3.org/2000/svg">
+<!-- 输入 -->
+<rect fill="#1e293b" height="50" rx="8" width="200" x="400" y="20"></rect>
+<text fill="white" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="50">用户 Query 海量并发</text>
+<path d="M 500 70 L 500 95" marker-end="url(#d)" stroke="#1e293b" stroke-width="2"></path>
+<!-- 第一层 -->
+<polygon fill="#dbeafe" points="200,100 800,100 700,160 300,160" stroke="#2563eb" stroke-width="3"></polygon>
+<text fill="#1e40af" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="125">① 语义缓存 Semantic Cache</text>
+<text fill="#1e40af" font-size="13" text-anchor="middle" x="500" y="145">&lt; 5ms 直接命中 · 拦截 80% 高频 Query（二八定律）</text>
+<text fill="#065f46" font-size="12" x="850" y="135">✅ 命中 → 返回</text>
+<path d="M 500 160 L 500 185" marker-end="url(#d)" stroke="#1e293b" stroke-dasharray="4,4" stroke-width="2"></path>
+<text fill="#475569" font-size="11" x="520" y="178">未命中</text>
+<!-- 第二层 -->
+<polygon fill="#fef3c7" points="280,190 720,190 650,250 350,250" stroke="#f59e0b" stroke-width="3"></polygon>
+<text fill="#92400e" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="215">② 双路混合召回 Hybrid Retrieval</text>
+<text fill="#78350f" font-size="12" text-anchor="middle" x="430" y="240">BM25 稀疏（专有名词 100%）</text>
+<text fill="#78350f" font-size="12" text-anchor="middle" x="600" y="240">+ Vector 稠密（语义泛化）</text>
+<path d="M 500 250 L 500 275" marker-end="url(#d)" stroke="#1e293b" stroke-width="2"></path>
+<!-- 第三层 -->
+<polygon fill="#dcfce7" points="350,280 650,280 580,330 420,330" stroke="#10b981" stroke-width="3"></polygon>
+<text fill="#065f46" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="305">③ Cross-Encoder 重排</text>
+<text fill="#065f46" font-size="12" text-anchor="middle" x="500" y="322">Query+Doc 深度交互 · 剔伪相关 · Top-K</text>
+<path d="M 500 332 L 500 355" marker-end="url(#d)" stroke="#1e293b" stroke-width="2"></path>
+<rect fill="#1e293b" height="22" rx="6" width="240" x="380" y="355"></rect>
+<text fill="white" font-size="13" font-weight="bold" text-anchor="middle" x="500" y="372">→ 送给生成端 LLM</text>
+<defs><marker id="d" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#1e293b"></path></marker></defs>
+</svg>
+</div>
+<div class="hl-hot" style="margin-top:10px;">
+  高频追问：<b>双路召回如何合并？语义缓存脏命中怎么防？</b><br/>
+  合并：用 RRF（Reciprocal Rank Fusion），只看排名不看分数绝对值，避免量纲问题。<br/>
+  脏命中：把<b>影响安全性的画像维度</b>（健康禁忌/特殊人群）做哈希加入 cache key。注意：不是所有维度都加，否则命中率暴跌。
+</div>
+<div class="page-num">17 / 26</div>
+</section><section class="slide">
+<h2>9.2 三层各自解决什么</h2>
+<table>
+<tr><th>层级</th><th>核心问题</th><th>实现</th><th>典型延迟</th></tr>
+<tr><td>① 语义缓存</td><td><b>速度</b>：拦截高频热门</td><td>本地 LRU + Redis 两级；余弦相似度阈值 0.92~0.95</td><td>&lt; 5ms</td></tr>
+<tr><td>② BM25</td><td><b>精确</b>：专有名词、商品型号</td><td>词频 / IDF</td><td>~20ms</td></tr>
+<tr><td>② Vector</td><td><b>泛化</b>：语义近似</td><td>Qwen3-Embedding-4B</td><td>~50ms</td></tr>
+<tr><td>③ Re-ranker</td><td><b>准度</b>：剔除"相关但不准"</td><td>Qwen3-Reranker-4B</td><td>~100ms</td></tr>
+</table>
+<h3 style="margin-top:20px">⚠️ 脏命中防御（语义缓存常见坑）</h3>
+<div class="card warn">
+<ul>
+<li><b>画像哈希进 Key</b>：避免不同人群共享答案（孕产人群/普通用户对"能吃某季节限定品"的回答不同）</li>
+<li><b>时效标记</b>："今日特价""限时活动"类不进缓存</li>
+<li><b>离线回归</b>：定期用人工标注集做命中精度回归</li>
+</ul>
+</div>
+<div class="page-num">18 / 26</div>
+</section><section class="slide">
+<h2>9.3 RAG 知识库 · 生产数据工程</h2>
+<div class="q">RAG 不是普通文档问答库，而是导购 Agent 的知识底座：商品知识、规则知识、导购知识和导购 FAQ 都要带版本、权限和证据。</div>
+<table>
+<tr><th>维度</th><th>生产配置</th></tr>
+<tr><td>来源</td><td>SPU/SKU 属性、成分说明、优惠/履约/价保规则、导购 SOP、行业指南、安全禁忌</td></tr>
+<tr><td>规模</td><td>千万级 SKU、百万级属性片段、几十万到百万级知识 chunk</td></tr>
+<tr><td>格式</td><td>MySQL/Hive、JSON、CSV、Markdown、HTML、PDF、Word、Excel、运营配置</td></tr>
+<tr><td>解析</td><td>表格转字段；HTML/Markdown 按标题；PDF/Word 抽段落和表格；FAQ 保留问答对</td></tr>
+<tr><td>切分</td><td>按业务语义单元：商品字段、规则条款、FAQ、标题层级 + 10%~20% overlap</td></tr>
+<tr><td>索引</td><td>ES/OpenSearch 倒排 + Milvus/FAISS 向量 + Redis 语义缓存</td></tr>
+<tr><td>治理</td><td>metadata 权限过滤、shadow index、alias 切换、索引回滚、命中证据审计</td></tr>
+</table>
+<div class="tip">面试金句：价格、库存、订单状态这类强实时信息不沉进静态 chunk，必须走工具实时查。</div>
+<div class="page-num">18+ / 26</div>
+</section><section class="slide">
+<h2>10. 工具层高可用 · 微服务治理思想</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 220" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#dbeafe" height="60" rx="8" stroke="#2563eb" stroke-width="2" width="180" x="20" y="80"></rect>
+<text fill="#1e40af" font-size="14" font-weight="bold" text-anchor="middle" x="110" y="105">Agent CoT</text>
+<text fill="#475569" font-size="11" text-anchor="middle" x="110" y="125">调用 search_product</text>
+<path d="M 205 110 L 245 110" marker-end="url(#e)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#ede9fe" height="140" rx="10" stroke="#7c3aed" stroke-width="3" width="200" x="250" y="40"></rect>
+<text fill="#5b21b6" font-size="14" font-weight="bold" text-anchor="middle" x="350" y="65">@enterprise_retry</text>
+<text fill="#5b21b6" font-size="12" text-anchor="middle" x="350" y="90">① 超时控制</text>
+<text fill="#5b21b6" font-size="12" text-anchor="middle" x="350" y="110">② 指数退避（1.5→2.25→3.4s）</text>
+<text fill="#5b21b6" font-size="12" text-anchor="middle" x="350" y="130">③ 降级兜底</text>
+<text fill="#7c3aed" font-size="11" text-anchor="middle" x="350" y="160">业务代码 vs 稳定性解耦</text>
+<path d="M 455 110 L 495 110" marker-end="url(#e)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fee2e2" height="60" rx="8" stroke="#dc2626" stroke-width="2" width="160" x="500" y="40"></rect>
+<text fill="#991b1b" font-size="13" font-weight="bold" text-anchor="middle" x="580" y="65">❌ 商品中心 API</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="580" y="85">502 / 超时 / 限流</text>
+<rect fill="#fef3c7" height="60" rx="8" stroke="#f59e0b" stroke-width="2" width="160" x="500" y="120"></rect>
+<text fill="#92400e" font-size="13" font-weight="bold" text-anchor="middle" x="580" y="145">⚠️ 重试耗尽</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="580" y="165">返回友好兜底文本</text>
+<path d="M 665 150 L 705 150" marker-end="url(#e)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#d1fae5" height="60" rx="8" stroke="#10b981" stroke-width="2" width="260" x="710" y="120"></rect>
+<text fill="#065f46" font-size="13" font-weight="bold" text-anchor="middle" x="840" y="145">LLM 优雅向用户解释</text>
+<text fill="#064e3b" font-size="11" text-anchor="middle" x="840" y="165">"商品库维护中，可先问搭配方案"</text>
+<defs><marker id="e" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="card good">
+<h3>关键洞察：柔性可用 (Graceful Degradation)</h3>
+<p>装饰器统一封装"超时 + 重试 + 降级"，业务代码<b>专心写搜索逻辑</b>，不写 try-except 和 sleep。LLM 收到友好兜底文本能<b>自然向用户解释</b>，体验从"崩溃"变"温和说明"。</p>
+</div>
+<div class="page-num">19 / 26</div>
+</section><section class="slide">
+<h2>11. 商品图谱与 Grounding · 商品事实必须可追溯</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>需要治理的商品事实风险</h3>
+<ul>
+<li>相似商品、相似 SKU 或不同规格被混淆</li>
+<li>工具未返回时补写价格、库存、优惠或成分</li>
+<li>推荐理由脱离商品图谱或工具证据</li>
+<li>特殊人群推荐缺少成分与风险证据</li>
+</ul>
+</div>
+<div class="card good">
+<h3>本项目的做法</h3>
+<ul>
+<li><code>layers/product_graph</code> 统一管理商品事实</li>
+<li>搜索、详情、对比、证据工具从同一事实源取数</li>
+<li>库存和营养标签优先读取商品图谱</li>
+<li>最终回答只能引用工具返回字段</li>
+</ul>
+</div>
+</div>
+<div class="hl-must" style="margin-top:14px;">
+    必考：<b>如何避免模型编造价格、库存和卖点？</b><br/>
+    答法：结构化商品事实源 + Function Calling 工具结果 + Executor 回答约束 + 测试/数据门禁校验。
+  </div>
+<div class="page-num">24 / 27</div>
+</section><section class="slide">
+<h2>12. 商品相关性与多目标排序</h2>
+<div class="two-col">
+<div class="card">
+<h3>为什么需要</h3>
+<ul>
+<li>Planner 决定是否调用搜索/详情/对比/证据工具</li>
+<li>商品图谱保证候选商品事实真实</li>
+<li>相关性排序在 search_product 内输出分数、理由和风险提示</li>
+</ul>
+</div>
+<div class="card good">
+<h3>工具返回新增字段</h3>
+<ul>
+<li><code>relevance_score</code>：相关性分</li>
+<li><code>ranking_score</code>：综合排序分</li>
+<li><code>relevance_reasons</code>：推荐理由</li>
+<li><code>risk_reasons</code>：风险提示</li>
+</ul>
+</div>
+</div>
+<div class="hl-hot" style="margin-top:14px;">
+    高频：<b>为什么不直接让 LLM 从候选里选？</b><br/>
+    答法：LLM 负责表达，排序层负责可解释、可测试、可复现的候选筛选。
+  </div>
+<div class="page-num">25 / 28</div>
+</section><section class="slide">
+<h2>13. 交易级工具链 · 展示前端操作卡，不自动提交</h2>
+<div class="q">推荐之后，用户会继续问“能不能加入购物车、能不能付款、能不能退款/退货/换货、有没有价保、订单到哪了”。交易工具把推荐推进到前端可操作状态，但最终点击和提交必须由用户完成。</div>
+<div class="two-col">
+<div class="card">
+<h3>新增工具</h3>
+<ul>
+<li><code>add_to_cart</code> / <code>create_cart_draft</code>：加购/购物车前端操作卡</li>
+<li><code>track_price</code>：降价提醒</li>
+<li><code>check_price_protection</code>：价保建议</li>
+<li><code>query_order_status</code>：订单状态</li>
+<li><code>query_order_status</code>：订单状态说明</li>
+</ul>
+</div>
+<div class="card good">
+<h3>权限边界</h3>
+<ul>
+<li>只读查询可以直接执行</li>
+<li>价格追踪只提醒，不自动购买</li>
+<li>加购/购物车只展示当前 session 内操作卡</li>
+<li>结算、支付、退款、退货、换货均只展示前端入口，用户自行点击</li>
+</ul>
+</div>
+</div>
+<div class="hl-must" style="margin-top:14px;">
+    必考：<b>Agent 能不能直接替用户下单？</b><br/>
+    答法：不能自动执行。可以调用接口展示当前 session 内可点击的前端操作卡，但加购、下单、支付、退款、退货、换货都由用户自己点击提交。
+  </div>
+<div class="page-num">26 / 29</div>
+</section><section class="slide">
+<h2>13.1 交易权限 · Session 内前端操作卡</h2>
+<div class="two-col">
+<div class="card">
+<h3>每次交易/售后操作卡都记录</h3>
+<ul>
+<li><code>workflow_id</code> / <code>trace_id</code></li>
+<li>业务流水号、工具 schema 版本</li>
+<li>权限级别、用户确认状态、session_id</li>
+<li>SKU、价格快照、库存快照、失效时间</li>
+<li>幂等键、审计日志、失败原因</li>
+</ul>
+</div>
+<div class="card warn">
+<h3>高敏动作边界</h3>
+<ul>
+<li>不自动加购、不自动下单、不支付、不提交地址</li>
+<li>不自动提交退款、退货、换货，只展示售后入口</li>
+<li>操作卡仅当前 session 可点击，切换 session 后失效</li>
+<li>恢复时从确认节点继续，不重跑整条链路</li>
+</ul>
+</div>
+</div>
+<div class="hl-hot" style="margin-top:14px;">
+    指标：操作卡生成成功率、用户点击确认率、入口失效率、越权拦截率、幂等冲突率、交易投诉率。
+  </div>
+<div class="page-num">26+ / 29</div>
+</section><section class="slide">
+<h2>14. 整体调用链路串讲</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#1e293b" height="50" rx="6" width="100" x="10" y="120"></rect>
+<text fill="white" font-size="13" font-weight="bold" text-anchor="middle" x="60" y="150">用户</text>
+<path d="M 115 145 L 145 145" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#dbeafe" height="50" rx="6" stroke="#2563eb" stroke-width="2" width="120" x="150" y="120"></rect>
+<text fill="#1e40af" font-size="12" font-weight="bold" text-anchor="middle" x="210" y="142">业务层</text>
+<text fill="#475569" font-size="10" text-anchor="middle" x="210" y="160">Recommender</text>
+<path d="M 275 145 L 305 145" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fef3c7" height="50" rx="6" stroke="#f59e0b" stroke-width="2" width="140" x="310" y="60"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle" x="380" y="82">数据层</text>
+<text fill="#78350f" font-size="10" text-anchor="middle" x="380" y="100">Query 改写</text>
+<rect fill="#fef3c7" height="50" rx="6" stroke="#f59e0b" stroke-width="2" width="140" x="310" y="120"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle" x="380" y="142">记忆层</text>
+<text fill="#78350f" font-size="10" text-anchor="middle" x="380" y="160">Mem0 取画像</text>
+<rect fill="#fef3c7" height="50" rx="6" stroke="#f59e0b" stroke-width="2" width="140" x="310" y="180"></rect>
+<text fill="#92400e" font-size="12" font-weight="bold" text-anchor="middle" x="380" y="202">RAG</text>
+<text fill="#78350f" font-size="10" text-anchor="middle" x="380" y="220">混合检索知识</text>
+<path d="M 455 85 L 495 130" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<path d="M 455 145 L 495 145" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<path d="M 455 205 L 495 165" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#ede9fe" height="50" rx="6" stroke="#7c3aed" stroke-width="2" width="120" x="500" y="120"></rect>
+<text fill="#5b21b6" font-size="12" font-weight="bold" text-anchor="middle" x="560" y="142">Planner</text>
+<text fill="#5b21b6" font-size="10" text-anchor="middle" x="560" y="160">输出 plan JSON</text>
+<path d="M 625 145 L 655 145" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#d1fae5" height="50" rx="6" stroke="#10b981" stroke-width="2" width="120" x="660" y="120"></rect>
+<text fill="#065f46" font-size="12" font-weight="bold" text-anchor="middle" x="720" y="142">Executor</text>
+<text fill="#064e3b" font-size="10" text-anchor="middle" x="720" y="160">按 plan 调工具</text>
+<path d="M 785 145 L 815 145" marker-end="url(#f)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fee2e2" height="50" rx="6" stroke="#dc2626" stroke-width="2" width="160" x="820" y="60"></rect>
+<text fill="#991b1b" font-size="12" font-weight="bold" text-anchor="middle" x="900" y="82">Tool Hub</text>
+<text fill="#7f1d1d" font-size="10" text-anchor="middle" x="900" y="100">原子工具治理</text>
+<rect fill="#fee2e2" height="50" rx="6" stroke="#dc2626" stroke-width="2" width="160" x="820" y="120"></rect>
+<text fill="#991b1b" font-size="12" font-weight="bold" text-anchor="middle" x="900" y="142">LLM Gateway</text>
+<text fill="#7f1d1d" font-size="10" text-anchor="middle" x="900" y="160">模型路由/限流</text>
+<rect fill="#fee2e2" height="50" rx="6" stroke="#dc2626" stroke-width="2" width="160" x="820" y="180"></rect>
+<text fill="#991b1b" font-size="12" font-weight="bold" text-anchor="middle" x="900" y="202">反馈层</text>
+<text fill="#7f1d1d" font-size="10" text-anchor="middle" x="900" y="220">Judge → SFT/DPO</text>
+<defs><marker id="f" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="tip">👨‍🏫 <b>讲解提示</b>：用户问"用图片里的水果做个性价比晨间场景"——整个链路：业务层接收 → 数据层改写"性价比晨间场景+识图" → 记忆层取"中端偏好" → 澄清判断信息是否足够 → Planner 拆 [识图, 搜搭配方案, 搜商品] → Executor 调用 RAG/商品图谱/排序工具 → Grounding 回答 → Judge 异步打分进训练池</div>
+<div class="page-num">22 / 26</div>
+</section><section class="slide">
+<h2>15. 业务收益（30 天 A/B）</h2>
+<div class="three-col">
+<div class="card good">
+<h3>商业指标</h3>
+<div class="kpi good">CVR +12.4%</div>
+<div class="kpi good">AOV +8.7%</div>
+<div class="kpi good">自助解决率 +18.5%</div>
+</div>
+<div class="card">
+<h3>体验指标</h3>
+<div class="kpi">D2 留存 +4.2%</div>
+<div class="kpi">对话轮次 +1.5</div>
+<div class="kpi">首答有效率 +15.3%</div>
+</div>
+<div class="card warn">
+<h3>工程指标</h3>
+<div class="kpi warn">TTFT -350ms</div>
+<div class="kpi warn">Token -28%</div>
+<div class="kpi bad">幻觉率 -22.1%</div>
+</div>
+</div>
+<h3 style="margin-top:30px">归因</h3>
+<ul>
+<li><b>CVR/AOV</b>：Mem0 画像动态注入 + Planner 多步场景化</li>
+<li><b>TTFT/Token</b>：语义缓存 + Mem0 Contextual Retrieval</li>
+<li><b>首答有效率</b>：DSPy 优化的 Query 改写</li>
+<li><b>幻觉率</b>：Agentic GRPO 对齐 + 工具调用约束（下节课讲）</li>
+</ul>
+<div class="hl-must" style="margin-top:10px;">
+    必考：<b>这些业务数字怎么测的？能归因吗？</b><br/>
+    测法：导购助手 DAU 约400万，40%流量进实验；对照组/实验组各20%总流量，约80万DAU，统计显著性 p&lt;0.05。<br/>
+    归因：CVR +12.4% ← 记忆层Mem0+Planner多步 | TTFT -350ms ← 语义缓存+模型路由 | 幻觉 -22.1% ← Agentic GRPO把禁忌写进Rubric | 自助解决率 +18.5% ← Hybrid RAG+工具高可用 | AOV +8.7% ← Planner场景扩展<br/>
+<b>面试时每个数字都要说出归因模块和验证方式，不能只报数字。</b>
+</div>
+<div class="page-num">26++ / 29</div>
+</section><section class="slide">
+<h2>16. 本节小结 · 三条主线</h2>
+<div class="three-col">
+<div class="card">
+<h3>① 分层即解耦</h3>
+<p>把"一个巨型 Prompt"拆成 7 层，每层都有清晰的输入输出契约和负责人。</p>
+<p class="muted">业务 / 算法 / 工程 三方协同。</p>
+</div>
+<div class="card">
+<h3>② 前置即降本</h3>
+<p>能在数据层/记忆层用白盒规则解决的，绝不甩给黑盒 LLM。</p>
+<p class="muted">Query 改写 + Mem0 Contextual = TTFT/Token 双降。</p>
+</div>
+<div class="card">
+<h3>③ 拆分即稳定</h3>
+<p>多轮澄清、Plan-and-Execute、Hybrid RAG 漏斗、工具高可用、交易前端操作卡边界——本质都是"拆分职责 + 加防御层"。</p>
+</div>
+</div>
+<h3 style="margin-top:30px">下节课预告</h3>
+<div class="q">
+    上线只是第一步——<b>如何让 Agent 越用越聪明？</b><br/>
+    第二节课我们讲：<b>反馈飞轮 + SFT/RL 后训练 + GRPO/GSPO 算法 + 业务收益闭环</b>。
+  </div>
+<div class="page-num">27 / 29</div>
+</section><section class="slide cover">
+<h1>谢谢，下节课见</h1>
+<div class="subtitle">第二节课：反馈飞轮 · SFT/RL 后训练 · GRPO/GSPO</div>
+<div class="meta">回去先复习：架构分层、记忆机制、Planner、RAG、工具层、商品图谱、排序和交易权限边界。</div>
+</section></div>
+<div class="nav">
+<button onclick="prev()">◀ 上一页</button>
+<span id="indicator" style="background:white; color:#1e293b; padding:6px 14px; border-radius:20px; font-size:14px;">1</span>
+<button onclick="next()">下一页 ▶</button>
+</div>
+<script>
+let idx = 0;
+const slides = document.querySelectorAll('.slide');
+const ind = document.getElementById('indicator');
+function show(i) {
+  slides.forEach(s => s.classList.remove('active'));
+  idx = (i + slides.length) % slides.length;
+  slides[idx].classList.add('active');
+  ind.textContent = (idx + 1) + ' / ' + slides.length;
+  slides[idx].scrollTop = 0;
+}
+function next() { show(idx + 1); }
+function prev() { show(idx - 1); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') next();
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+});
+show(0);
+</script>
+</body>
+</html>

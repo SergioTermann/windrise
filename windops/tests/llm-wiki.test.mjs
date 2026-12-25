@@ -85,6 +85,47 @@ test('LLM Wiki 适用条件门控：剔除跨部件/跨故障码的不适用证�
   assert.equal(r.citations[0].id, 'manual-pitch-24v')
 })
 
+test('LLM Wiki 范围限定检索：同码按机型保留匹配证据并剔除冲突手册', () => {
+  const wiki = createLlmWiki({
+    graph: { nodes: [], edges: [] },
+    documents: [
+      {
+        id: 'manual-100-hw',
+        source: 'manual',
+        component: '变桨系统',
+        faultCode: '100',
+        model: 'HW2S2000',
+        applicability: '华仪 HW2S2000',
+        text: '华仪 HW2S2000 变桨系统 故障码100：塔筒摆动偏移量超限。',
+      },
+      {
+        id: 'manual-100-gw',
+        source: 'manual',
+        component: '变桨系统',
+        faultCode: '100',
+        model: 'GW82-1500',
+        applicability: '金风 GW82-1500',
+        text: '金风 GW82-1500 变桨系统 故障码100：网侧L1相A/D电流不平衡。',
+      },
+      {
+        id: 'sop-100-generic',
+        source: 'sop',
+        component: '变桨系统',
+        faultCode: '100',
+        applicability: '全场站通用',
+        text: '故障码100 现场处置通用 SOP：先确认停机、作业票和伴随告警。',
+      },
+    ],
+  })
+  const c = buildWindOpsCase('GW82-1500 故障码100 变桨报警')
+  const r = wiki.lookup(c, { query: '故障码100 变桨怎么处理' })
+  const ids = r.citations.map(ci => ci.id)
+  assert.equal(r.citations[0].id, 'manual-100-gw')
+  assert.equal(r.citations[0].scopeMatched, true)
+  assert.ok(!ids.includes('manual-100-hw'), `不应含冲突机型手册：${ids}`)
+  assert.ok(ids.includes('sop-100-generic'), `通用SOP应保留：${ids}`)
+})
+
 test('LLM Wiki 无部件对齐信息时不做适用性剔除（宽召回）', () => {
   const wiki = createLlmWiki()
   // 无法识别部件/故障码的泛查询：仍按文本相似返回，不因门控清空。

@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>导购助手 Agent · 第二节课</title>
+<style>
+:root {
+  --primary: #7c3aed;
+  --primary-dark: #5b21b6;
+  --accent: #f59e0b;
+  --bg-dark: #0f172a;
+  --bg-slide: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --code-bg: #1e293b;
+  --good: #10b981;
+  --bad: #ef4444;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; font-family: "PingFang SC", "Microsoft YaHei", -apple-system, system-ui, sans-serif; background: var(--bg-dark); color: var(--text); }
+.deck { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: none; padding: 50px 70px; overflow-y: auto;
+  background: var(--bg-slide);
+  flex-direction: column;
+}
+.slide.active { display: flex; }
+.slide h1 { font-size: 44px; color: var(--primary-dark); margin: 0 0 18px 0; font-weight: 700; }
+.slide h2 { font-size: 32px; color: var(--primary); margin: 0 0 22px 0; border-left: 6px solid var(--accent); padding-left: 16px; }
+.slide h3 { font-size: 22px; color: var(--text); margin: 18px 0 10px 0; }
+.slide p, .slide li { font-size: 19px; line-height: 1.65; color: var(--text); }
+.slide ul, .slide ol { padding-left: 24px; margin: 8px 0; }
+.slide li { margin-bottom: 6px; }
+.cover { background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 60%, #a78bfa 100%); color: white; align-items: center; justify-content: center; text-align: center; }
+.cover h1 { color: white; font-size: 60px; margin-bottom: 14px; }
+.cover .subtitle { font-size: 26px; opacity: 0.92; margin-bottom: 40px; }
+.cover .meta { font-size: 18px; opacity: 0.75; margin-top: 30px; }
+.chip { display: inline-block; padding: 6px 14px; border-radius: 16px; background: rgba(255,255,255,0.18); margin: 4px 6px; font-size: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.card { background: #faf5ff; border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: 8px; }
+.card.bad { border-left-color: var(--bad); background: #fef2f2; }
+.card.good { border-left-color: var(--good); background: #f0fdf4; }
+.card.warn { border-left-color: var(--accent); background: #fffbeb; }
+.card h3 { margin-top: 0; }
+.kpi { display: inline-block; padding: 12px 18px; background: var(--primary); color: white; border-radius: 10px; font-weight: 700; margin: 6px; }
+.kpi.good { background: var(--good); }
+.kpi.bad { background: var(--bad); }
+.kpi.warn { background: var(--accent); }
+.code { background: var(--code-bg); color: #e2e8f0; padding: 16px; border-radius: 8px; font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 15px; overflow-x: auto; line-height: 1.55; }
+.code .k { color: #c4b5fd; } .code .s { color: #fde68a; } .code .c { color: #94a3b8; font-style: italic; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 16px; }
+th, td { padding: 10px 14px; border: 1px solid var(--border); text-align: left; }
+th { background: #f3e8ff; color: var(--primary-dark); font-weight: 600; }
+tr:nth-child(even) td { background: #faf5ff; }
+.footer { position: absolute; bottom: 16px; right: 30px; color: var(--muted); font-size: 14px; }
+.page-num { position: absolute; bottom: 16px; left: 30px; color: var(--muted); font-size: 14px; }
+.nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 100; }
+.nav button { background: var(--primary); color: white; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+.nav button:hover { background: var(--primary-dark); }
+.svg-wrap { display: flex; justify-content: center; align-items: center; padding: 8px 0; }
+.svg-wrap svg { max-width: 100%; height: auto; }
+.img-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+.img-wrap img { max-width: 100%; max-height: 380px; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.img-cap { font-size: 13px; color: var(--muted); margin-top: 6px; font-style: italic; }
+.tip { background: #fefce8; border: 1px dashed #ca8a04; padding: 10px 14px; border-radius: 6px; font-size: 15px; color: #713f12; margin: 8px 0; }
+.muted { color: var(--muted); font-size: 15px; }
+.q { background: #f5f3ff; border-left: 4px solid var(--primary); padding: 10px 14px; margin: 10px 0; border-radius: 6px; font-size: 17px; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 4px; background: var(--primary); color: white; font-size: 13px; font-weight: 600; }
+/* ── 面试官追问盒子 ── */
+.ibox { background: #fdf4ff; border: 1.5px solid #d8b4fe; border-radius: 10px; padding: 14px 18px; margin-top: 14px; }
+.ibox-title { font-size: 14px; font-weight: 700; color: #6d28d9; margin-bottom: 8px; letter-spacing: .3px; }
+.ibox-row { display: flex; gap: 8px; margin: 5px 0; font-size: 14px; line-height: 1.55; }
+.ibox-row .iq { color: #6d28d9; font-weight: 700; flex-shrink: 0; }
+.ibox-row .ia { color: #374151; }
+/* ── 参数表 ── */
+.param-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+.param-card { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.param-card .pname { font-weight: 700; color: #0369a1; font-size: 13px; margin-bottom: 3px; }
+.param-card .pval { font-size: 18px; font-weight: 700; color: #0c4a6e; }
+.param-card .pwhy { color: #64748b; font-size: 12px; margin-top: 3px; line-height: 1.4; }
+/* ── badcase 步骤 ── */
+.bc-steps { counter-reset: bc; list-style: none; padding: 0; margin: 8px 0; }
+.bc-steps li { counter-increment: bc; display: flex; gap: 10px; margin: 5px 0; font-size: 14px; }
+.bc-steps li::before { content: counter(bc); background: #dc2626; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+/* ── 面试重点高亮 ── */
+.hl-must { background: linear-gradient(135deg,#fff1f2,#ffe4e6); border: 2px solid #f43f5e; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-must::before { content: "🔴 必考"; position: absolute; top: -10px; left: 12px; background: #f43f5e; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.hl-hot { background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 2px solid #f59e0b; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-hot::before { content: "🟡 高频"; position: absolute; top: -10px; left: 12px; background: #f59e0b; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.hl-bonus { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 2px solid #22c55e; border-radius: 8px; padding: 10px 14px; margin: 8px 0; position: relative; }
+.hl-bonus::before { content: "🟢 加分"; position: absolute; top: -10px; left: 12px; background: #22c55e; color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<!-- Slide 1: 封面 -->
+<section class="slide cover active">
+<h1>导购助手 Agent · 后训练专项</h1>
+<div class="subtitle">第二节课 · 反馈飞轮 + SFT + Reward + RL/GSPO</div>
+<div class="chips"><span class="chip">模型路由</span><span class="chip">数据飞轮</span><span class="chip">SFT</span><span class="chip">Reward</span><span class="chip">GRPO/GSPO</span></div>
+<div class="meta">面向大模型 Agent 工程师岗位的后训练落地课</div>
+</section>
+<section class="slide">
+<h2>本节课你将带走什么</h2>
+<div class="two-col">
+<div class="card">
+<h3>知识维度</h3>
+<ul>
+<li>能讲清反馈飞轮的完整链路</li>
+<li>能默画 SFT 数据合成5步流程</li>
+<li>能对比 Reward V1 vs V2 的核心差异</li>
+<li>能解释 CIS 共识诱导监督是什么</li>
+</ul>
+</div>
+<div class="card good">
+<h3>面试维度</h3>
+<ul>
+<li>"训练数据怎么来的"的标准答法（含数字）</li>
+<li>"Rubric为什么0/1"的标准答法</li>
+<li>Reward Hacking V1版本的完整复盘</li>
+</ul>
+</div>
+</div>
+<h3 style="margin-top:24px">时间安排</h3>
+<table>
+<tr><th>时段</th><th>章节</th><th>核心内容</th></tr>
+<tr><td>00:00-00:10</td><td>回顾 + 引入</td><td>"上线只是第一步"，自我进化的必要性</td></tr>
+<tr><td>00:10-00:25</td><td>反馈飞轮</td><td>LLM-as-Judge / 数据质量看板 / 飞轮闭环</td></tr>
+<tr><td>00:25-00:40</td><td>为什么必须后训练</td><td>裸ReAct三大问题 / SFT能力局限</td></tr>
+<tr><td>00:40-01:00</td><td>SFT 数据合成</td><td>5步法 / 三大洞察 / 质量门禁四道并联</td></tr>
+<tr style="background:#fef3c7"><td>01:00-01:20</td><td><b>奖励信号设计 V1/V2</b></td><td><b>Rubric来源 / Format规则 / CIS改进 / Penalty栈</b></td></tr>
+<tr><td>01:20-01:30</td><td>SFT评估结果</td><td>实测数字 + 面试问答演练</td></tr>
+</table>
+<div class="page-num">2 / 20</div>
+</section>
+<!-- Slide 3: 回顾 -->
+<section class="slide">
+<h2>1. 模型路由 · 训推分离</h2>
+<div class="q"><b>核心理念</b>：训练侧统一沉淀导购专用能力，推理侧按任务路由到主模型、Planner、Query 改写和 Judge，不把所有任务都压到同一个配置上。</div>
+<div class="grid cols2">
+<div class="card"><h3>训练侧</h3><ul><li>SFT 学工具格式、商品卡片、证据表达</li><li>GRPO/GSPO 学多步工具决策和偏好权衡</li><li>样本统一经过质量门禁和 Reward 版本治理</li></ul></div>
+<div class="card"><h3>推理侧</h3><ul><li>Query 改写：低温、低成本、稳定输出</li><li>Planner：结构化计划、工具白名单</li><li>Judge：更强模型异步评估整条链路</li></ul></div>
+</div>
+<div class="interview-box"><div class="ibox-title">🎯 面试追问 · 模型路由</div><div class="ibox-row"><span class="iq">Q</span><span class="ia">路由属于哪一层？ → 模型层，由 LLM Gateway 统一治理模型版本、超时、灰度、限流和回滚。</span></div></div>
+<div class="page-num">模型路由</div>
+</section>
+<section class="slide">
+<h2>2. 上节课回顾 · Agent 主链路已经就绪</h2>
+<div class="three-col">
+<div class="card">
+<h3>架构</h3>
+<p>七层分层 · Plan-and-Execute · 混合 RAG 漏斗</p>
+</div>
+<div class="card">
+<h3>记忆</h3>
+<p>Mem0 智能记忆 · 短期 Redis / 长期画像 · 时间衰减</p>
+</div>
+<div class="card">
+<h3>稳定</h3>
+<p>@enterprise_retry · 超时/退避/降级 · 柔性可用</p>
+</div>
+</div>
+<h3 style="margin-top:30px">但是……</h3>
+<div class="q">
+    🤔 上线第一天 95% 正确率，第 30 天可能只有 80%。<br/>
+    🤔 用户行为分布天天变，长尾 Case 防不胜防。<br/>
+    🤔 研发不可能每天看日志打补丁。<br/>
+<b>→ 我们需要一套让 Agent <u>自我进化</u>的机制。</b>
+</div>
+<div class="page-num">3 / 26</div>
+</section>
+<!-- Slide 8: 为什么必须后训练 -->
+<section class="slide">
+<h2>3. 为什么必须后训练 · 裸 Agent 的三类问题</h2>
+<div class="three-col">
+<div class="card bad">
+<h3>① 逻辑会"断片"</h3>
+<p>多日采购+多人口+健康约束这种长链路逻辑，原生模型极易中途幻觉或自相矛盾。</p>
+<p class="muted"><b>训练目标</b>：让推理链 (Thought) 始终稳健。</p>
+</div>
+<div class="card bad">
+<h3>② 格式会"崩坏"</h3>
+<p>ReAct 依赖严格结构（&lt;Think&gt;、JSON 参数），原生模型在复杂对话中极易写错格式导致系统报错。</p>
+<p class="muted"><b>训练目标</b>：工具调用合规率 ≥ 99%。</p>
+</div>
+<div class="card bad">
+<h3>③ 专业无"敬畏"</h3>
+<p>通用模型不懂"业务底线"（如严禁推荐已下架/侵权/夸大功效商品）。架构无法约束知识偏见。</p>
+<p class="muted"><b>训练目标</b>：把合规禁忌"内化"成本能。</p>
+</div>
+</div>
+<div class="q"><b>金句</b>：架构（ReAct）给模型"自主权"，训练（Post-training）给模型"专业度"。两者缺一不可。</div>
+<div class="hl-must" style="margin-top:10px;">
+    Q22 必考（2026最高频）：<b>基模越来越强，SFT/RL 还有没有必要？破局点在哪？</b><br/>
+    不该说「没必要了」。微调价值从「补能力」转向「控行为/控偏好/控成本/控风险」：<br/>
+    ①工具调用格式100%稳定（SFT）②孕产/糖尿病禁忌内化成本能而不只靠Prompt（SFT/RL）<br/>
+    ③小模型降本（大模型蒸馏SFT数据→训小模型承接FAQ流量）④多约束权衡（GRPO探索最优解）<br/>
+<b>被抹平的：只补通用知识、没有评测集的低壁垒微调。不被抹平的：行为稳定+偏好对齐+安全红线。</b>
+</div>
+<div class="page-num">9 / 26</div>
+</section>
+<!-- Slide 9: SFT 不够 -->
+<section class="slide">
+<h2>4. 为什么 SFT 之后还要 RL？</h2>
+<div class="two-col">
+<div class="card warn">
+<h3>SFT 的能力天花板</h3>
+<ul>
+<li><b>长程逻辑缺失</b>：一周采购规划，前 3 天好后 4 天重复/遗漏</li>
+<li><b>格式花架子</b>：只学样式，不保证内容与工具调用一致</li>
+<li><b>多样性匮乏</b>：倾向给"最稳"答案，无法满足"不重样"需求</li>
+</ul>
+<p class="muted">SFT = 模仿格式</p>
+</div>
+<div class="card good">
+<h3>RL 的两大突破</h3>
+<ul>
+<li><b>多约束对齐</b>：同时满足"老人+小孩+三口家+周末场景+预算"</li>
+<li><b>自我检查</b>：&lt;Think&gt; 中自查"信息是否齐全"，反思能力</li>
+</ul>
+<p class="muted">RL = 价值权衡</p>
+</div>
+</div>
+<h3 style="margin-top:24px">业界参考：支付宝租赁-Agent</h3>
+<div class="card">
+<ul>
+<li>商品搜索工具有 <b>20+ 参数维度</b>，纯基座 Claude Sonnet 4.6 pass^1=84.7%，pass^4 只有 64.0%</li>
+<li>放弃 Multi-Agent：P99 延迟 5.1s，API 成本线性暴增</li>
+<li>选择 <b>单模型 + Tool Calling（ReAct）+ 后训练</b>，工具原子化合并到 15+ 个核心工具</li>
+</ul>
+</div>
+<div class="hl-hot" style="margin-top:10px;">
+    Q23 高频：<b>微调 / Prompt / RAG 到底怎么选？有没有判断框架？</b><br/>
+    优先级从低到高：先 Prompt（格式/语气调整）→ 再 RAG（知识频繁变化）→ 行为不稳定才 SFT → 多答案有偏好用 DPO/RLHF → 有可验证 reward 才用 RL<br/>
+    我们的选择：Prompt + RAG + SFT（格式和工具调用规范）+ GRPO（多步决策权衡），四层叠加各司其职<br/>
+    不建议微调的5个场景：Prompt能解决/知识更新频繁/没有评测集/数据质量差/业务变化快
+  </div>
+<div class="page-num">10 / 26</div>
+</section>
+<!-- Slide 10: 两阶段策略 -->
+<section class="slide">
+<h2>5. 训练总览 · SFT + RL 两阶段策略</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#dbeafe" height="100" rx="12" stroke="#2563eb" stroke-width="3" width="280" x="20" y="60"></rect>
+<text fill="#1e40af" font-size="18" font-weight="bold" text-anchor="middle" x="160" y="90">① SFT 预热</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="160" y="115">3,786 条高质量标注</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="160" y="135">建立格式 + 工具基础能力</text>
+<path d="M 305 110 L 365 110" marker-end="url(#z)" stroke="#475569" stroke-width="3"></path>
+<rect fill="#fef3c7" height="100" rx="12" stroke="#f59e0b" stroke-width="3" width="280" x="370" y="60"></rect>
+<text fill="#92400e" font-size="18" font-weight="bold" text-anchor="middle" x="510" y="90">② RL 强化</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="510" y="115">2,000 条 RL 数据</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="510" y="135">多维奖励信号 r1→r2→r3</text>
+<path d="M 655 110 L 715 110" marker-end="url(#z)" stroke="#475569" stroke-width="3"></path>
+<rect fill="#d1fae5" height="100" rx="12" stroke="#10b981" stroke-width="3" width="260" x="720" y="60"></rect>
+<text fill="#065f46" font-size="18" font-weight="bold" text-anchor="middle" x="850" y="90">③ 自动化评估</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="850" y="115">批量推理 + Judge 打分</text>
+<text fill="#1e293b" font-size="13" text-anchor="middle" x="850" y="135">4 维度 ckpt 报告 + Case Viewer</text>
+<defs><marker id="z" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<h3>基座与框架选型</h3>
+<table>
+<tr><th>项目</th><th>选择</th><th>理由</th></tr>
+<tr><td>训练框架</td><td><b>AReaL</b>（蚂蚁开源）</td><td>原生异步、LoRA/MoE 全支持、PPO/GRPO/GSPO 齐备</td></tr>
+<tr><td>Dense 基座</td><td>Qwen3.5-9B-instruct</td><td>快速实验验证</td></tr>
+<tr><td>MoE 基座</td><td>Qwen3.6-35B-A3B</td><td>高并发、高复杂度生产场景</td></tr>
+</table>
+<div class="page-num">11 / 26</div>
+</section>
+<!-- Slide 4: 显式反馈不够 -->
+<section class="slide">
+<h2>6. 显式反馈的两个缺陷</h2>
+<div class="two-col">
+<div class="card bad">
+<h3>❌ 稀疏（Sparse）</h3>
+<p>只有 <b>不到 1%</b> 的用户会主动点赞或点踩。绝大多数人觉得不爽就直接关 App 或改用反馈入口，<b>研发完全感知不到</b>。</p>
+</div>
+<div class="card bad">
+<h3>❌ 缺乏原因</h3>
+<p>用户点踩后<b>极少填写理由</b>，研发不知道是：</p>
+<ul>
+<li>知识错了？</li>
+<li>语气冒犯？</li>
+<li>工具调错？</li>
+<li>纯属幻觉？</li>
+</ul>
+</div>
+</div>
+<div class="q">→ 我们需要一种 <b>覆盖率 100% + 能解释为什么坏</b> 的评估机制。</div>
+<div class="page-num">4 / 26</div>
+</section>
+<!-- Slide 5: LLM-as-Judge -->
+<section class="slide">
+<h2>7. LLM-as-Judge 稠密评估</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 240" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#dbeafe" height="60" rx="8" stroke="#2563eb" stroke-width="2" width="170" x="20" y="90"></rect>
+<text fill="#1e40af" font-size="14" font-weight="bold" text-anchor="middle" x="105" y="118">Agent 全链路</text>
+<text fill="#475569" font-size="12" text-anchor="middle" x="105" y="138">最终输出+轨迹</text>
+<path d="M 195 120 L 235 120" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#f5f3ff" height="120" rx="10" stroke="#7c3aed" stroke-width="3" width="240" x="240" y="60"></rect>
+<text fill="#5b21b6" font-size="14" font-weight="bold" text-anchor="middle" x="360" y="88">🧑‍⚖️ LLM-as-Judge</text>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="360" y="105">强 Judge 评估整条链路</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="360" y="130">异步打 1-5 分</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="360" y="148">结构化 reasoning</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="360" y="166">safety 判定</text>
+<path d="M 485 120 L 525 120" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#d1fae5" height="60" rx="8" stroke="#10b981" stroke-width="2" width="200" x="530" y="40"></rect>
+<text fill="#065f46" font-size="13" font-weight="bold" text-anchor="middle" x="630" y="65">4-5 分 → SFT 池</text>
+<text fill="#064e3b" font-size="11" text-anchor="middle" x="630" y="85">{messages: [...]}</text>
+<rect fill="#fef3c7" height="60" rx="8" stroke="#f59e0b" stroke-width="2" width="200" x="530" y="110"></rect>
+<text fill="#92400e" font-size="13" font-weight="bold" text-anchor="middle" x="630" y="135">3 分 → 灰度观察</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="630" y="155">人工抽样复查</text>
+<rect fill="#fee2e2" height="60" rx="8" stroke="#dc2626" stroke-width="2" width="200" x="530" y="180"></rect>
+<text fill="#991b1b" font-size="13" font-weight="bold" text-anchor="middle" x="630" y="205">1-2 分 → 偏好样本池</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="630" y="225">作为 rejected</text>
+<path d="M 735 70 L 770 70" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<path d="M 735 210 L 770 210" marker-end="url(#a)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#dcfce7" height="60" rx="8" stroke="#16a34a" stroke-width="2" width="200" x="775" y="40"></rect>
+<text fill="#14532d" font-size="13" font-weight="bold" text-anchor="middle" x="875" y="68">SFT 微调</text>
+<text fill="#14532d" font-size="11" text-anchor="middle" x="875" y="85">学习好的口吻</text>
+<rect fill="#fecaca" height="60" rx="8" stroke="#b91c1c" stroke-width="2" width="200" x="775" y="180"></rect>
+<text fill="#7f1d1d" font-size="13" font-weight="bold" text-anchor="middle" x="875" y="208">DPO 偏好对齐</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="875" y="225">惩罚错误概率</text>
+<defs><marker id="a" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="card">
+<p><b>核心：覆盖率 100% + 拿到 reasoning</b>。Judge 不仅告诉你"好/坏"，还告诉你"<u>为什么坏</u>"——是知识错、格式崩、还是工具调错。</p>
+</div>
+<div class="page-num">5 / 26</div>
+</section>
+<!-- Slide 5a: 反馈飞轮 · 样本版本与审计 -->
+<section class="slide">
+<h2>8. 反馈飞轮 · 样本版本与审计</h2>
+<div class="q">飞轮不是把线上日志原样丢给训练，而是把每次交互整理成可回放、可审计、可回滚的训练样本。</div>
+<table>
+<tr><th>字段</th><th>为什么必须保留</th></tr>
+<tr><td><code>trace_id</code> / <code>workflow_id</code></td><td>一次请求排障 + 跨轮业务状态恢复</td></tr>
+<tr><td>原始 Query / 改写 Query</td><td>定位 Query 改写是否引入噪声</td></tr>
+<tr><td>RAG 命中证据 / 知识版本</td><td>判断是否无证据回答、是否命中过期知识</td></tr>
+<tr><td>Planner steps / 工具轨迹</td><td>导出 RL trajectory，检查必需工具是否覆盖</td></tr>
+<tr><td>Judge / 质量门禁 / Reward</td><td>决定进入 SFT、DPO、RL 还是困难案例池</td></tr>
+<tr><td><code>sample_version</code></td><td>上线异常时按样本批次定位和回滚</td></tr>
+</table>
+<div class="hl-must" style="margin-top:14px;">
+    必考：<b>为什么门禁要放在飞轮里，而不是训练前再清洗？</b><br/>
+    答：飞轮阶段能拿到完整 trace、工具结果和失败原因；训练前通常只剩 prompt/response，很多问题已经不可判定。
+  </div>
+<div class="page-num">5+ / 26</div>
+</section>
+<!-- Slide 5b: 反馈飞轮 · v2 迭代（数据质量看板） -->
+<section class="slide">
+<h2>9. 反馈飞轮 · 数据质量看板</h2>
+<div class="q">Judge 是「自动打分」，但 PM 想看趋势、算法想做训前 Sanity Check、业务方想看自己场景——光有 Judge 不够，<b>v2 增加了一层可视化看板把数据健康度对所有角色透明化</b>。</div>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#1e293b" height="36" rx="6" width="980" x="10" y="10"></rect>
+<text fill="white" font-size="13" font-weight="bold" x="30" y="34">📊 数据质量看板 v2.3</text>
+<rect fill="#10b981" height="22" rx="4" width="80" x="800" y="16"></rect>
+<text fill="white" font-size="11" text-anchor="middle" x="840" y="32">实时</text>
+<text fill="white" font-size="11" x="900" y="32">2 分钟前</text>
+<rect fill="#eff6ff" height="110" rx="8" stroke="#2563eb" width="230" x="10" y="56"></rect>
+<text fill="#1e40af" font-size="11" font-weight="bold" x="20" y="76">A · 训练池总览</text>
+<text fill="#1e40af" font-size="28" font-weight="bold" x="20" y="105">5,486</text>
+<text fill="#475569" font-size="10" x="20" y="120">总样本 (+312 今日)</text>
+<rect fill="#93c5fd" height="20" width="48" x="20" y="135"></rect>
+<rect fill="#60a5fa" height="30" width="48" x="74" y="125"></rect>
+<rect fill="#2563eb" height="35" width="48" x="128" y="120"></rect>
+<text fill="#1e293b" font-size="9" text-anchor="middle" x="44" y="165">v1</text>
+<text fill="#1e293b" font-size="9" text-anchor="middle" x="98" y="165">v2</text>
+<text fill="#1e293b" font-size="9" text-anchor="middle" x="152" y="165">v3</text>
+<rect fill="#fef3c7" height="110" rx="8" stroke="#f59e0b" width="240" x="250" y="56"></rect>
+<text fill="#92400e" font-size="11" font-weight="bold" x="260" y="76">B · 场景分布</text>
+<circle cx="320" cy="118" fill="#fde047" r="30"></circle>
+<path d="M 320 88 A 30 30 0 0 1 348 130 L 320 118 Z" fill="#f59e0b"></path>
+<path d="M 348 130 A 30 30 0 0 1 292 130 L 320 118 Z" fill="#dc2626"></path>
+<text fill="#92400e" font-size="10" x="380" y="95">■ 商品组合 42%</text>
+<text fill="#92400e" font-size="10" x="380" y="113">■ 数量要求 28%</text>
+<text fill="#92400e" font-size="10" x="380" y="131">■ 交叉复杂 21%</text>
+<text fill="#92400e" font-size="10" x="380" y="149">■ 其他 9%</text>
+<rect fill="#dcfce7" height="110" rx="8" stroke="#10b981" width="280" x="500" y="56"></rect>
+<text fill="#065f46" font-size="11" font-weight="bold" x="510" y="76">C · Judge 分数趋势 (14d)</text>
+<polyline fill="none" points="520,140 540,138 560,130 580,133 600,125 620,118 640,120 660,112 680,108 700,105 720,103 740,108 760,100" stroke="#10b981" stroke-width="2"></polyline>
+<polyline fill="none" points="520,148 540,145 560,142 580,138 600,135 620,132 640,128 660,130 680,125 700,122 720,118 740,120 760,115" stroke="#0891b2" stroke-dasharray="3,3" stroke-width="2"></polyline>
+<text fill="#065f46" font-size="9" x="770" y="105">0.85</text>
+<text fill="#0891b2" font-size="9" x="770" y="125">0.78</text>
+<rect fill="#fee2e2" height="110" rx="8" stroke="#dc2626" width="200" x="790" y="56"></rect>
+<text fill="#991b1b" font-size="11" font-weight="bold" x="800" y="76">D · 异常告警</text>
+<circle cx="810" cy="96" fill="#dc2626" r="5"></circle>
+<text fill="#7f1d1d" font-size="10" x="822" y="100">通过率跌至 48%</text>
+<circle cx="810" cy="115" fill="#f59e0b" r="5"></circle>
+<text fill="#7f1d1d" font-size="10" x="822" y="119">困难案例库 +47</text>
+<circle cx="810" cy="134" fill="#10b981" r="5"></circle>
+<text fill="#7f1d1d" font-size="10" x="822" y="138">Stage 3 正常</text>
+<circle cx="810" cy="153" fill="#10b981" r="5"></circle>
+<text fill="#7f1d1d" font-size="10" x="822" y="157">Top 5 失败稳定</text>
+<rect fill="#f5f3ff" height="130" rx="8" stroke="#7c3aed" width="480" x="10" y="176"></rect>
+<text fill="#5b21b6" font-size="11" font-weight="bold" x="20" y="196">E1 · 3 Judge 一致性 (Cohen's Kappa)</text>
+<circle cx="60" cy="250" fill="#a78bfa" opacity="0.6" r="32"></circle>
+<circle cx="105" cy="250" fill="#7c3aed" opacity="0.6" r="32"></circle>
+<circle cx="150" cy="250" fill="#5b21b6" opacity="0.6" r="32"></circle>
+<text fill="white" font-size="16" font-weight="bold" text-anchor="middle" x="105" y="255">κ=0.84</text>
+<text fill="#3b0764" font-size="11" x="240" y="230"><tspan font-weight="bold">优秀</tspan> κ ≥ 0.8</text>
+<text fill="#5b21b6" font-size="10" x="240" y="250">A/B/C 三个 Judge 模型</text>
+<text fill="#5b21b6" font-size="10" x="240" y="268">对同一 Agent 输出投票</text>
+<rect fill="#fffbeb" height="130" rx="8" stroke="#ca8a04" width="490" x="500" y="176"></rect>
+<text fill="#713f12" font-size="11" font-weight="bold" x="510" y="196">E2 · 困难案例库 Top 5（点击下钻）</text>
+<text fill="#451a03" font-size="10" x="510" y="216">1. "妈妈/婆婆/老婆三人套餐" · 失败 5 次 · 多约束</text>
+<text fill="#451a03" font-size="10" x="510" y="234">2. "便宜的，那种 ⚪⚪" · 失败 4 次 · 指代不清</text>
+<text fill="#451a03" font-size="10" x="510" y="252">3. "上次买的那个还有么" · 失败 4 次 · 上下文缺失</text>
+<text fill="#451a03" font-size="10" x="510" y="270">4. "组合方案要多但不能重" · 失败 3 次 · 多样性硬指标</text>
+<text fill="#451a03" font-size="10" x="510" y="288">5. "孕产/老人/婴幼 + 多日" · 失败 3 次 · 多约束</text>
+<rect fill="#e0e7ff" height="34" rx="6" stroke="#6366f1" width="980" x="10" y="316"></rect>
+<text fill="#3730a3" font-size="12" font-weight="bold" x="30" y="338">🔐 RBAC 权限分发：</text>
+<text fill="#4338ca" font-size="11" x="170" y="338">🧑‍💼 PM 看总览+趋势 · 🧑‍🔬 算法全数据下钻 · 🧑‍💻 业务方仅本场景 · 📱 移动端响应式</text>
+<rect fill="#1e293b" height="44" rx="6" width="980" x="10" y="358"></rect>
+<text fill="#fbbf24" font-size="11" font-weight="bold" x="30" y="378">技术栈：</text>
+<text fill="white" font-size="11" x="100" y="378">ClickHouse 列存 + Apache Superset + Materialized View 5min refresh + 企业微信告警（开源 0 License）</text>
+<text fill="#fbbf24" font-size="11" font-weight="bold" x="30" y="395">收益：</text>
+<text fill="white" font-size="11" x="100" y="395">PM 周会准备 2h → 0h；Bad case 发现 3 天 → 1 小时；跨团队数据透明</text>
+</svg>
+</div>
+<div class="page-num">6 / 26</div>
+</section>
+<!-- Slide 6: 数据飞轮 -->
+<section class="slide">
+<h2>10. 完整数据飞轮闭环</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 900 380" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arr2" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10">
+<path d="M 0 0 L 10 5 L 0 10 Z" fill="#7c3aed"></path>
+</marker>
+</defs>
+<!-- 圆环 5 节点 -->
+<circle cx="450" cy="60" fill="#dbeafe" r="60" stroke="#2563eb" stroke-width="3"></circle>
+<text fill="#1e40af" font-size="14" font-weight="bold" text-anchor="middle" x="450" y="55">① 用户交互</text>
+<text fill="#1e40af" font-size="11" text-anchor="middle" x="450" y="75">海量 (Q, A) 对</text>
+<circle cx="780" cy="190" fill="#f5f3ff" r="60" stroke="#7c3aed" stroke-width="3"></circle>
+<text fill="#5b21b6" font-size="14" font-weight="bold" text-anchor="middle" x="780" y="185">② LLM Judge</text>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="780" y="205">异步打分</text>
+<circle cx="650" cy="320" fill="#fef3c7" r="60" stroke="#f59e0b" stroke-width="3"></circle>
+<text fill="#92400e" font-size="14" font-weight="bold" text-anchor="middle" x="650" y="315">③ Pipeline</text>
+<text fill="#92400e" font-size="11" text-anchor="middle" x="650" y="335">SFT/DPO 分流</text>
+<circle cx="250" cy="320" fill="#fee2e2" r="60" stroke="#dc2626" stroke-width="3"></circle>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="250" y="315">④ 训练</text>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="250" y="335">SFT + GRPO</text>
+<circle cx="120" cy="190" fill="#d1fae5" r="60" stroke="#10b981" stroke-width="3"></circle>
+<text fill="#065f46" font-size="14" font-weight="bold" text-anchor="middle" x="120" y="185">⑤ 上线</text>
+<text fill="#065f46" font-size="11" text-anchor="middle" x="120" y="205">模型变强</text>
+<!-- 圆环箭头 -->
+<path d="M 510 80 Q 700 90 740 145" fill="none" marker-end="url(#arr2)" stroke="#7c3aed" stroke-width="3"></path>
+<path d="M 770 245 Q 730 320 710 320" fill="none" marker-end="url(#arr2)" stroke="#7c3aed" stroke-width="3"></path>
+<path d="M 590 320 L 320 320" fill="none" marker-end="url(#arr2)" stroke="#7c3aed" stroke-width="3"></path>
+<path d="M 190 320 Q 150 280 130 245" fill="none" marker-end="url(#arr2)" stroke="#7c3aed" stroke-width="3"></path>
+<path d="M 160 145 Q 270 70 390 70" fill="none" marker-end="url(#arr2)" stroke="#7c3aed" stroke-width="3"></path>
+<!-- 中心 -->
+<text fill="#5b21b6" font-size="22" font-weight="bold" text-anchor="middle" x="450" y="200">飞轮</text>
+<text fill="#7c3aed" font-size="14" text-anchor="middle" x="450" y="225">自我进化</text>
+</svg>
+</div>
+<div class="card good">
+<p><b>关键</b>：全自动、低人工干预。它把一次次线上交互沉淀为可审计、可回滚、可训练的数据资产。</p>
+</div>
+<div class="page-num">7 / 26</div>
+</section>
+<!-- Slide 7: Workflow vs ReAct -->
+<section class="slide">
+<h2>11. SFT 数据合成 · 5 步法</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 460" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#1e293b" height="50" rx="8" width="600" x="200" y="10"></rect>
+<text fill="white" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="40">① 种子 Query 准备（按三类场景）</text>
+<rect fill="#dbeafe" height="35" rx="6" width="240" x="80" y="70"></rect>
+<text fill="#1e40af" font-size="12" text-anchor="middle" x="200" y="92">商品组合规划（多人定制）</text>
+<rect fill="#dbeafe" height="35" rx="6" width="240" x="380" y="70"></rect>
+<text fill="#1e40af" font-size="12" text-anchor="middle" x="500" y="92">数量要求（份数/SKU 约束）</text>
+<rect fill="#dbeafe" height="35" rx="6" width="240" x="680" y="70"></rect>
+<text fill="#1e40af" font-size="12" text-anchor="middle" x="800" y="92">交叉复杂场景（多约束）</text>
+<path d="M 500 110 L 500 130" marker-end="url(#x)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fef3c7" height="50" rx="8" stroke="#f59e0b" stroke-width="2" width="600" x="200" y="135"></rect>
+<text fill="#92400e" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="165">② 提炼可量化 Rubric（0/1 二元评分，场景差异化）</text>
+<path d="M 500 188 L 500 208" marker-end="url(#x)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#f5f3ff" height="80" rx="10" stroke="#7c3aed" stroke-width="2" width="800" x="100" y="213"></rect>
+<text fill="#5b21b6" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="240">③ 多模型拒绝采样（Rejection Sampling, n=10）</text>
+<rect fill="#ede9fe" height="30" rx="5" width="120" x="120" y="252"></rect>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="180" y="272">Qwen3.6-Max</text>
+<rect fill="#ede9fe" height="30" rx="5" width="120" x="260" y="252"></rect>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="320" y="272">Doubao-2.0</text>
+<rect fill="#ede9fe" height="30" rx="5" width="120" x="400" y="252"></rect>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="460" y="272">GLM-5</text>
+<rect fill="#ede9fe" height="30" rx="5" width="160" x="540" y="252"></rect>
+<text fill="#5b21b6" font-size="11" text-anchor="middle" x="620" y="272">DeepSeek-V4（推理增强）</text>
+<rect fill="#fef3c7" height="30" rx="5" width="160" x="720" y="252"></rect>
+<text fill="#92400e" font-size="11" text-anchor="middle" x="800" y="272">规划专项：注入 Rubric</text>
+<path d="M 500 295 L 500 315" marker-end="url(#x)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fee2e2" height="80" rx="10" stroke="#dc2626" stroke-width="2" width="800" x="100" y="320"></rect>
+<text fill="#991b1b" font-size="16" font-weight="bold" text-anchor="middle" x="500" y="347">④ 多维质量过滤（四项独立检测，任一失败退回重采）</text>
+<rect fill="#fecaca" height="30" rx="5" width="170" x="120" y="358"></rect>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="205" y="378">Rubric 打分 (gpt-oss-120b)</text>
+<rect fill="#fecaca" height="30" rx="5" width="170" x="305" y="358"></rect>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="390" y="378">多样性校验（去重）</text>
+<rect fill="#fecaca" height="30" rx="5" width="170" x="490" y="358"></rect>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="575" y="378">通用要求（格式/顺序）</text>
+<rect fill="#fecaca" height="30" rx="5" width="170" x="675" y="358"></rect>
+<text fill="#991b1b" font-size="11" text-anchor="middle" x="760" y="378">require_tool_list 校验</text>
+<path d="M 500 405 L 500 425" marker-end="url(#x)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#d1fae5" height="30" rx="8" stroke="#10b981" stroke-width="2" width="500" x="250" y="430"></rect>
+<text fill="#065f46" font-size="14" font-weight="bold" text-anchor="middle" x="500" y="450">⑤ 加入 SFT 训练集（v1: 3786 → v2: +270）</text>
+<defs><marker id="x" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="two-col" style="gap:16px; margin-top:10px;">
+<div>
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">关键数据量（面试必背）</div>
+<div class="param-grid" style="grid-template-columns:repeat(4,1fr);">
+<div class="param-card"><div class="pname">人工种子</div><div class="pval">60条</div><div class="pwhy">覆盖边界Case，人工保证多样性</div></div>
+<div class="param-card"><div class="pname">Claude扩充</div><div class="pval">1000条</div><div class="pwhy">种子→RL输入规模</div></div>
+<div class="param-card"><div class="pname">SFT v1池</div><div class="pval">3786条</div><div class="pwhy">多模型拒绝采样后过滤</div></div>
+<div class="param-card"><div class="pname">采样n值</div><div class="pval">n=10</div><div class="pwhy">每条Query生成10个候选，保证多样性的前提下控制成本</div></div>
+</div>
+</div>
+<div class="ibox">
+<div class="ibox-title">🎯 面试官追问 · SFT数据合成</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">你的训练数据怎么来的？ → 60条人工种子→0/1 Rubric→多模型n=10拒绝采样→4道质量过滤，最终SFT池3786条</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">为什么用多个模型采样？ → 防止过度依赖单一模型的输出分布，保证数据风格多样性</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">Rubric为什么是0/1不是1-5分？ → 0/1稳定可复现；1-5主观评分每次运行结果漂移，无法作为稳定训练信号</span></div>
+<div class="ibox-row"><span class="iq">Q4</span><span class="ia">规划场景采样可用率只有10%，你怎么解决的？ → 在Prompt里显式注入Rubric，要求模型边生成边对照评分标准自检</span></div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+  必考连环追问：n=10为什么？Rubric为什么0/1？四道检测顺序？三次失败进哪里？<br/>
+<b>n=10</b>：n&lt;6多样性不足；n&gt;15成本涨边际递减；10是折中 |
+  <b>0/1</b>：稳定可复现，1-5主观漂移 |
+  <b>四道并联</b>：任一不过退回重采，不是串联 |
+  <b>三次失败</b>→困难案例库→下一轮Hard Negative
+</div>
+<div class="page-num">12 / 26</div>
+</section>
+<!-- Slide 12: SFT 关键洞察 -->
+<section class="slide">
+<h2>12. SFT 数据合成 · 三个关键洞察</h2>
+<div class="three-col">
+<div class="card warn">
+<h3>① Rubric 而非自由打分</h3>
+<p>0/1 二元规则比 LLM 直接 1-5 打分<b>稳定性高得多</b>，可复现。</p>
+<p class="muted">"是否给出完整周期？""每天是否含三大场景？"</p>
+</div>
+<div class="card warn">
+<h3>② 难采场景注入 Rubric</h3>
+<p>规划场景采样可用率仅 10%。在 Prompt 显式注入 Rubric 条目 + 要求实时监控完成状态 → <b>可用率显著提升</b>。</p>
+</div>
+<div class="card warn">
+<h3>③ require_tool_list 强约束</h3>
+<p>特殊人群 Query <b>强制走搜索</b>。防止模型脱离权威知识库凭空回答。</p>
+</div>
+</div>
+<h3 style="margin-top:24px">SFT 评估结果（节选）</h3>
+<table>
+<tr><th>模型</th><th>商品规划</th><th>数量要求</th><th>通用多样性</th><th>卡片内容</th></tr>
+<tr><td>paas-qwen3.6-max（基线）</td><td>0.278</td><td>-</td><td>0.705</td><td>0.795</td></tr>
+<tr><td>qwen3.5-9b-sft-v1-1100</td><td>0.346</td><td>0.411</td><td>0.571</td><td>0.781</td></tr>
+<tr style="background:#dcfce7"><td><b>qwen3.5-9b-sft-v2-2600-lora</b></td><td><b>0.596</b></td><td>0.404</td><td>0.656</td><td>0.727</td></tr>
+<tr style="background:#dcfce7"><td><b>qwen3.6-35b-a3b-v2-2600-sft-lora</b></td><td><b>0.494</b></td><td>0.485</td><td>0.629</td><td>0.835</td></tr>
+</table>
+<div class="two-col" style="gap:16px; margin-top:12px;">
+<div class="img-wrap" style="flex:1">
+<img alt="SFT 训练监控曲线" src="assets/pdf_imgs/sft_training_curves.png"/>
+<div class="img-cap">SFT 训练监控（loss / grad_norm / lr / token_acc），实测稳定收敛</div>
+</div>
+<div style="flex:1">
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">关键超参数（面试答得出来才算懂）</div>
+<div class="param-grid" style="grid-template-columns:1fr 1fr;">
+<div class="param-card"><div class="pname">学习率 lr</div><div class="pval">1e-4</div><div class="pwhy">LoRA微调标准范围；全参训练则用1e-5</div></div>
+<div class="param-card"><div class="pname">LoRA rank</div><div class="pval">r=16</div><div class="pwhy">rank越大表达能力越强，训练越慢。r=16在效果/效率间平衡</div></div>
+<div class="param-card"><div class="pname">Batch size</div><div class="pval">16</div><div class="pwhy">受GPU显存限制；gradient accumulation=4等效batch=64</div></div>
+<div class="param-card"><div class="pname">训练epoch</div><div class="pval">3</div><div class="pwhy">过少欠拟合，过多在3786条数据上过拟合，验证集监控决定</div></div>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试官追问 · SFT训练</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">9B模型怎么在你们的GPU上跑起来的？ → LoRA + gradient checkpointing，单卡A100可跑；全参需4卡</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">训练曲线看到loss在震荡怎么处理？ → 检查lr是否过大→降低lr或增加warmup步数；检查数据是否有噪声→排查特定batch</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">SFT之后再做RL，SFT的目的是什么？ → SFT建立格式基础（JSON格式、工具调用规范），RL再在这基础上做价值对齐；直接RL会格式混乱</span></div>
+</div>
+</div>
+</div>
+<div class="page-num">13 / 26</div>
+</section>
+<!-- Slide 12b: SFT 数据合成 · v2 迭代（质量门禁） -->
+<section class="slide">
+<h2>13. SFT 数据合成 · 质量门禁四道并联</h2>
+<div class="q">v1 上线后我们发现：每天 3000-10000 条增量数据如果"先进后查"，<b>一条 Bad case 可能毁掉一个 RL ckpt</b>——v2 把质量过滤升级为 <b>4 道独立检测并联</b>，任一未通过即退回。</div>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#1e293b" height="36" rx="6" width="440" x="280" y="10"></rect>
+<text fill="white" font-size="13" font-weight="bold" text-anchor="middle" x="500" y="33">增量样本队列（Kafka）· user_dialogue + judge meta</text>
+<path d="M 500 46 L 500 60" marker-end="url(#qg)" stroke="#1e293b" stroke-width="2"></path>
+<rect fill="#e0e7ff" height="32" rx="6" stroke="#6366f1" width="440" x="280" y="60"></rect>
+<text fill="#3730a3" font-size="12" font-weight="bold" text-anchor="middle" x="500" y="82">Stage 0 预过滤：文本长度 / 停留时长 / 安全敏感词</text>
+<path d="M 500 92 L 500 108" marker-end="url(#qg)" stroke="#475569" stroke-width="2"></path>
+<rect fill="#fef3c7" height="80" rx="8" stroke="#f59e0b" stroke-width="2" width="220" x="30" y="118"></rect>
+<text fill="#92400e" font-size="13" font-weight="bold" text-anchor="middle" x="140" y="142">① Rubric 打分</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="140" y="160">MODEL_JUDGE 多模型组合 · ≥80%</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="140" y="178">3 Judge 投票防漂移</text>
+<rect fill="#dcfce7" height="80" rx="8" stroke="#10b981" stroke-width="2" width="220" x="270" y="118"></rect>
+<text fill="#065f46" font-size="13" font-weight="bold" text-anchor="middle" x="380" y="142">② 多样性校验</text>
+<text fill="#064e3b" font-size="11" text-anchor="middle" x="380" y="160">4-gram 重复 ≤30%</text>
+<text fill="#064e3b" font-size="11" text-anchor="middle" x="380" y="178">SKU 不重复 + 品类塌缩告警</text>
+<rect fill="#dbeafe" height="80" rx="8" stroke="#2563eb" stroke-width="2" width="220" x="510" y="118"></rect>
+<text fill="#1e40af" font-size="13" font-weight="bold" text-anchor="middle" x="620" y="142">③ 格式校验</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="620" y="160">&lt;Think&gt;/JSON AST</text>
+<text fill="#1e293b" font-size="11" text-anchor="middle" x="620" y="178">商品 ID 真实存在</text>
+<rect fill="#f5f3ff" height="80" rx="8" stroke="#7c3aed" stroke-width="2" width="220" x="750" y="118"></rect>
+<text fill="#5b21b6" font-size="13" font-weight="bold" text-anchor="middle" x="860" y="142">④ Tool 使用率</text>
+<text fill="#3b0764" font-size="11" text-anchor="middle" x="860" y="160">required_tool_list</text>
+<text fill="#3b0764" font-size="11" text-anchor="middle" x="860" y="178">特殊人群强制搜索</text>
+<path d="M 140 198 L 500 240" stroke="#475569" stroke-width="1.5"></path>
+<path d="M 380 198 L 500 240" stroke="#475569" stroke-width="1.5"></path>
+<path d="M 620 198 L 500 240" stroke="#475569" stroke-width="1.5"></path>
+<path d="M 860 198 L 500 240" stroke="#475569" stroke-width="1.5"></path>
+<polygon fill="#fee2e2" points="450,245 550,245 580,278 420,278" stroke="#dc2626" stroke-width="2"></polygon>
+<text fill="#991b1b" font-size="13" font-weight="bold" text-anchor="middle" x="500" y="267">全部通过？</text>
+<path d="M 580 278 L 720 295" marker-end="url(#qg)" stroke="#10b981" stroke-width="2"></path>
+<text fill="#065f46" font-size="11" font-weight="bold" x="650" y="290">通过</text>
+<rect fill="#10b981" height="30" rx="6" width="240" x="720" y="285"></rect>
+<text fill="white" font-size="13" font-weight="bold" text-anchor="middle" x="840" y="305">进入 SFT/RL 训练池</text>
+<path d="M 420 278 L 280 295" marker-end="url(#qg)" stroke="#dc2626" stroke-width="2"></path>
+<text fill="#991b1b" font-size="11" font-weight="bold" x="340" y="290">退回</text>
+<rect fill="#dc2626" height="30" rx="6" width="240" x="40" y="285"></rect>
+<text fill="white" font-size="12" font-weight="bold" text-anchor="middle" x="160" y="305">重采(≤3 次) → 困难案例库</text>
+<defs><marker id="qg" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#475569"></path></marker></defs>
+</svg>
+</div>
+<div class="two-col">
+<div class="card good">
+<h3>关键设计：三次失败 → 困难案例库</h3>
+<p>反过来变成下一轮 SFT/RL 的 <b>Hard Negative 训练样本</b>，模型短板自动暴露并修补。</p>
+</div>
+<div class="card warn">
+<h3>关键指标（必背）</h3>
+<ul style="font-size:14px">
+<li>Bad case 进池率 12-15% → <b>&lt;1%</b></li>
+<li>RL Reward Hacking 触发 → <b>0次/epoch</b></li>
+<li>单条通关 P95 ≤ 5 分钟</li>
+<li>4-gram重复率阈值 <b>≤30%</b></li>
+<li>Rubric打分阈值 <b>≥80%</b>，3 Judge投票</li>
+</ul>
+</div>
+</div>
+<div class="ibox" style="margin-top:12px;">
+<div class="ibox-title">🎯 面试官追问 · 质量门禁 + badcase诊断</div>
+<div class="two-col" style="gap:16px;">
+<div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">4道检测的顺序怎么确定？ → 并联不是串联。四道独立并发，任一不通过即退回，不存在顺序依赖，互不干扰</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">3个Judge投票怎么实现的？ → 调用 Qwen3.7 Max / deepseek v4 / doubao seed 2.0pro 多模型组合进行投票；分歧过大的样本进入灰池或人工抽检池，防止单一裁判偏差</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">困难案例库怎么利用？ → 作为Hard Negative加入下一轮SFT/RL，给出更高权重，专项修补短板</span></div>
+</div>
+<div>
+<div style="font-size:13px; font-weight:700; color:#dc2626; margin-bottom:6px;">🔍 Badcase诊断步骤（面试能说完整才算懂）</div>
+<ol class="bc-steps">
+<li>看<b>整体通过率</b>：如果 &lt;50% 说明采集源有问题，不是模型问题</li>
+<li>看<b>各Stage拒绝率分布</b>：哪道最高？单道 &gt;70% = 该检测过严或采样器塌缩</li>
+<li>看<b>Top 5失败原因</b>：新增异常原因立刻人工review</li>
+<li>看<b>困难案例库增速</b>：暴增 = 模型出现新的能力漏洞</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="page-num">14 / 26</div>
+</section>
+<!-- Slide NEW: SFT 完整超参数全解 -->
+<section class="slide">
+<h2>14. SFT 训练超参数全解</h2>
+<div class="q">面试官最爱连问超参：不只问「值是多少」，还问「为什么不用 X」「如果调大/调小会怎样」——这里把所有参数的选择逻辑一次交代清楚。</div>
+<div class="param-grid" style="grid-template-columns:repeat(3,1fr); margin-top:10px;">
+<div class="param-card">
+<div class="pname">学习率 lr</div>
+<div class="pval">1e-4</div>
+<div class="pwhy">
+        LoRA微调标准范围 [5e-5, 2e-4]。<br/>
+        测试了 5e-4：第一个 epoch loss 在 0.8 上方震荡无法下降；<br/>
+        测试了 1e-5：收敛速度过慢，3 个 epoch 后还没达到格式合规率 90%；<br/>
+<b>1e-4 在 3 个 epoch 内稳定收敛到 loss≈0.35。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">LoRA rank r</div>
+<div class="pval">r = 16</div>
+<div class="pwhy">
+        r 决定 adapter 的表达能力（参数量 ∝ 2×r×d_model）。<br/>
+        r=8：表达力不足，格式合规率只到 0.94，且熵坍缩风险高（后被实验验证）；<br/>
+        r=32：训练时间 +50%，格式合规率从 1.000 提升到 1.000，无增益；<br/>
+<b>r=16 是效果/效率拐点。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">LoRA alpha α</div>
+<div class="pval">α = 32</div>
+<div class="pwhy">
+        缩放系数 = α/r，控制 adapter 更新幅度。<br/>
+        α/r=2 是 LoRA 原论文推荐比例；<br/>
+        α=r=16（比例=1）：更新幅度偏小，格式学习慢；<br/>
+        α=64（比例=4）：更新幅度过大，等效于提高了 lr，出现震荡。<br/>
+<b>α=32（比例=2）是标准默认，直接用。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">LoRA 模块范围</div>
+<div class="pval">all linear</div>
+<div class="pwhy">
+        包含 q/k/v/o_proj（注意力）+ gate/up/down_proj（FFN）。<br/>
+        只微调 q,v：注意力能微调，工具调用 JSON 格式学习不稳定；<br/>
+        加入 gate/up/down：工具格式合规率从 0.94 → 1.000；<br/>
+<b>FFN 层负责格式模式，必须包含。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">Batch size</div>
+<div class="pval">per_device=4<br/>grad_accum=16</div>
+<div class="pwhy">
+        等效 batch=64（4×16），A100 80G 单卡可跑；<br/>
+        per_device=16 会 OOM（8192 seq_len 下）；<br/>
+        梯度累积 16 步相当于 batch=64 的稳定梯度估计；<br/>
+<b>小 batch + 梯度累积 = 显存省 + 梯度稳。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">训练 epoch</div>
+<div class="pval">3 epochs</div>
+<div class="pwhy">
+        epoch=1：格式合规率 0.89，未收敛；<br/>
+        epoch=3：格式合规率 1.000，val loss 最低点；<br/>
+        epoch=5：验证集 loss 从 0.35 反弹到 0.48，典型过拟合；<br/>
+<b>以 val loss 为准，早停在第 3 个 epoch。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">Warmup ratio</div>
+<div class="pval">0.03</div>
+<div class="pwhy">
+        前 3% 步（≈300步/10000步）线性预热 lr 从 0→1e-4；<br/>
+        无预热（ratio=0）：前 50 步梯度 spike，loss 从 2.1 跳到 3.5 再降回来；<br/>
+        预热过长（ratio=0.1）：前 1000 步学习太慢；<br/>
+<b>0.03 是大量 LLM 微调实践中的黄金比例。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">LR Scheduler</div>
+<div class="pval">cosine decay</div>
+<div class="pwhy">
+        Linear decay：训练末期 lr 骤降为 0，模型有时出现末期 loss 反弹；<br/>
+        Cosine decay：lr 从 1e-4 平滑衰减到 1e-5（10% 最小值），末期收敛更稳；<br/>
+        Constant：不衰减，容易在收敛后继续震荡；<br/>
+<b>Cosine 是 LLM 微调社区标准，直接用。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">max_seq_len</div>
+<div class="pval">8192</div>
+<div class="pwhy">
+        训练数据 P99 长度：6,843 tokens（含工具调用 + 推理链）；<br/>
+        8192 覆盖 99%+ 的样本；<br/>
+        16384：显存 +80%，但只多覆盖 &lt;1% 样本；<br/>
+<b>以 P99 为准，padding 浪费最小。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">gradient clipping</div>
+<div class="pval">1.0</div>
+<div class="pwhy">
+        防梯度爆炸标准操作，几乎所有 LLM 训练都用 1.0；<br/>
+        不裁剪：LoRA adapter 层偶发梯度 spike（grad_norm &gt; 10）→ loss 崩溃；<br/>
+        裁剪阈值=0.5：太保守，正常梯度也被截断，收敛变慢；<br/>
+<b>1.0 是社区实践中最通用的安全值。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">Optimizer</div>
+<div class="pval">AdamW<br/>β₁=0.9, β₂=0.95</div>
+<div class="pwhy">
+        β₂=0.999（默认）：二阶矩更新极慢，LoRA 参数稀疏更新时效果差；<br/>
+        β₂=0.95：二阶矩估计更快响应参数变化，对 LoRA 这种低参数量训练更适合；<br/>
+        weight_decay=0.01：轻微 L2 正则，防止 adapter 参数过大；<br/>
+<b>β₂=0.95 来自 GPT-3、Llama 等 LLM 训练论文的实践。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">数据混合比例</div>
+<div class="pval">商品规划 45%<br/>数量要求 30%<br/>交叉复杂 25%</div>
+<div class="pwhy">
+        最初均匀 1:1:1：数量要求维度分 0.411，商品规划 0.346；<br/>
+        调高商品规划比例（45%）+ SFT v2 数据：商品规划升至 0.590；<br/>
+<b>上采样弱项场景是提升瓶颈分数最直接的工程手段。</b>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+<b>连问必答模板</b>：lr 为什么 1e-4？→ 因为 LoRA 微调；如果是全参那用 1e-5。rank 为什么 16？→ rank=8 表达力不足且后来导致熵坍缩，rank=32 无增益。epoch 为什么 3？→ val loss 在第 3 epoch 最低，第 4 epoch 开始反弹。
+  </div>
+<div class="page-num">SFT 超参全解</div>
+</section>
+<!-- Slide: 奖励信号 V1 -->
+<section class="slide">
+<h2>15. 奖励信号设计 V1 · 三层 Combine 结构</h2>
+<div class="two-col">
+<div>
+<h3>V1 三路架构</h3>
+<table>
+<tr><th>组件</th><th>作用</th><th>权重</th></tr>
+<tr><td><b>R_judge</b></td><td>按 Rubric 逐条 YES/NO，平均得分</td><td>40%</td></tr>
+<tr><td><b>F1</b>（Format）</td><td>6项自动校验规则，权重和 W1=8</td><td>30%</td></tr>
+<tr><td><b>R_div</b>（Diversity）</td><td>推荐商品品类/价格区间/品牌多样性</td><td>30%</td></tr>
+</table>
+<div class="code" style="margin-top:12px; font-size:14px;">R_final = R_raw
+       = 0.4 × R_judge + 0.3 × F1 + 0.3 × R_div
+<span class="c">// V1：无额外惩罚，R_final = R_raw</span></div>
+<h3 style="margin-top:16px;">Format V1 六项规则（W1=8）</h3>
+<table style="font-size:14px;">
+<tr><th>子项</th><th>权重</th><th>说明</th></tr>
+<tr><td>Thinking 前缀</td><td>1.0</td><td>每轮以 &lt;think&gt; 块开头，通过率</td></tr>
+<tr><td>Tool 调用顺序</td><td>1.0</td><td>工具调用在 thinking 结束后，通过率</td></tr>
+<tr><td>允许标签</td><td>1.0</td><td>答案仅含白名单标签，0/1</td></tr>
+<tr><td>推荐卡片溯源 r4</td><td>2.0</td><td>卡片名须在工具返回中，0/1（全有/全无）</td></tr>
+<tr><td>Tool 调用成功</td><td>1.0</td><td>工具回包无 Error，通过率</td></tr>
+<tr><td>必需工具 r6</td><td>2.0</td><td>required_tool_list 中工具名出现，0/1</td></tr>
+</table>
+<div class="code" style="margin-top:8px; font-size:13px;">F1 = (1×r1 + 1×r2 + 1×r3 + 2×r4 + 1×r5 + 2×r6) / 8</div>
+</div>
+<div>
+<h3>V1 权重选择原因（面试追问点）</h3>
+<div class="card warn">
+<p><b>为什么 Judge 权重 0.4，而不是 0.5 或 0.6？</b><br/>
+        Judge 是整体质量代理，是最终目标，权重必须最高；但 Judge 本身有噪声（LLM打分漂移），给太高权重反而放大噪声；0.4 是「目标第一但不迷信单一信号」的折中。</p>
+<p><b>Format 和 Diversity 为什么各 0.3？</b><br/>
+        V1 阶段对格式和多样性同等重视，均作为辅助信号；实验证明这个比例下格式合规率最快到达 1.000，多样性 distinct-1 维持在 0.62 以上。</p>
+<p class="muted">→ V1 的问题：0.3 的 Format 权重还是太弱，模型找到了绕开工具调用的刷格式空子——这是 V2 将 Format 升到 0.4 的直接原因。</p>
+</div>
+<h3>V1 Rubric 生成方式（Query 直出）</h3>
+<div class="card warn">
+<p><b>V1 方式</b>：直接根据 Query 生成评判规则，不依赖多模型回答对比。</p>
+<p><b>缺陷</b>：对开放式 Query，直出规则可能不够全面，遗漏合理评判维度。</p>
+<p class="muted">→ 这是 V2 引入 CIS 的直接动机。</p>
+</div>
+<div class="hl-must" style="margin-top:14px;">
+        必考公式：<b>R_final = 0.4×Judge + 0.3×Format + 0.3×Diversity</b><br/>
+        Format六项权重：Think前缀(1)+Tool顺序(1)+允许标签(1)+卡片溯源(2)+Tool成功(1)+必需工具(2) = 8<br/>
+        F1 = sum(wi×ri) / 8
+      </div>
+<div class="ibox" style="margin-top:14px;">
+<div class="ibox-title">🎯 面试追问 · V1奖励设计</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">三路奖励权重怎么定的？ → Judge是最终质量目标权重最高；Format是格式前提；Diversity是质量补充</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">V1奖励设计出了什么问题？ → 被实验证实：商品规划分0.346→0.869但数量要求暴跌0.411→0.110，模型钻了格式奖励的空子</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">为什么Rubric不直接用1-5分？ → 1-5分主观漂移严重，同一LLM换天评同样数据可能给不同的分；0/1稳定可复现</span></div>
+</div>
+</div>
+</div>
+<div class="page-num">15 / 20</div>
+</section>
+<!-- Slide: 奖励信号 V2 -->
+<section class="slide">
+<h2>16. 奖励信号设计 V2 · 四大改进</h2>
+<div class="two-col">
+<div>
+<h3>改进1：CIS（共识诱导监督）</h3>
+<div class="card">
+<p><b>CIS = Consensus-Induced Supervision</b></p>
+<ul style="font-size:14px;">
+<li><b>Consensus（共识）</b>：多个模型对同一 Query 各自生成回答，形成参考结果集</li>
+<li><b>Induced（诱导）</b>：对比多路回答的差异与共性，<u>推导出</u>可执行评判规则</li>
+<li><b>Supervision（监督）</b>：诱导规则用于 RL；在线仍由 Judge 逐条 YES/NO</li>
+</ul>
+<p class="muted">核心优势：规则来自"共识"，比 Query 直出更全面，更能体现真实质量标准。</p>
+</div>
+<div class="code" style="margin-top:10px; font-size:13px;">Query → <span class="k">模型A / 模型B / 模型C</span> 各自作答
+   ↓ 对比 → 归纳共识
+Rubric → <span class="k">Judge</span> 监督 RL</div>
+<h3 style="margin-top:12px;">改进2：Format V2（简化到两项）</h3>
+<table>
+<tr><th>子项</th><th>改动说明</th></tr>
+<tr><td>卡片溯源 r4</td><td>V1是0/1 → <b>V2改为命中比例</b>，梯度更平滑</td></tr>
+<tr><td>必需工具 r6</td><td>工具名是否均出现，0/1（保持不变）</td></tr>
+</table>
+<div class="code" style="margin-top:6px; font-size:13px;">F2 = (r4_命中比例 + r6) / 2</div>
+</div>
+<div>
+<h3>改进3 + 4：Combine 调整 + Penalty 栈</h3>
+<div class="code" style="font-size:13px;">R_raw  = 0.4×Judge + <span class="k">0.4</span>×F2 + <span class="k">0.2</span>×Diversity
+<span class="c">// Format 权重 30%→40%，Diversity 30%→20%</span>
+
+R_final = R_raw - P_deg - P_lazy - P_fail - P_no_tool</div>
+<table style="font-size:13px; margin-top:8px;">
+<tr><th>惩罚项</th><th>触发条件</th><th>典型扣减</th></tr>
+<tr><td>P_lazy（敷衍）</td><td>回答含禁用表述"工具/返回结果"</td><td>≈-0.35</td></tr>
+<tr><td>P_no_tool（无工具）</td><td>从未调用任何工具即结束</td><td>≈-0.35</td></tr>
+<tr><td>P_fail（失败终止）</td><td>未正常给出推荐答案</td><td>≈-0.20</td></tr>
+<tr><td>P_deg（退化）</td><td>单一工具重复调用过多</td><td>≈-0.02~0.20</td></tr>
+</table>
+<div class="hl-hot" style="margin-top:12px;">
+        高频：<b>V1 和 V2 的核心差异？CIS 是什么？</b><br/>
+        V1 Rubric：Query直出规则 → V2：多模型共识对比诱导（CIS）<br/>
+        V1 Format：6项 → V2：2项（卡片溯源改为比例）<br/>
+        V2新增 Penalty：4类退化行为直接扣分
+      </div>
+<div class="card warn" style="margin-top:10px;">
+<h3>Penalty 数值选择原因</h3>
+<table style="font-size:13px;">
+<tr><th>惩罚项</th><th>测试值</th><th>选定值</th><th>原因</th></tr>
+<tr><td>P_lazy（敷衍）</td><td>-0.1/-0.2/-0.5</td><td>-0.35</td><td>-0.1：10%情况下模型还是敷衍；-0.5：模型宁可不回答；-0.35是让模型<b>每次必调工具</b>的最小必要惩罚</td></tr>
+<tr><td>P_no_tool（无工具）</td><td>-0.1/-0.2/-0.5</td><td>-0.35</td><td>与P_lazy同量级，两者是对称缺陷，统一用-0.35</td></tr>
+<tr><td>P_fail（失败终止）</td><td>-0.1/-0.3/-0.5</td><td>-0.20</td><td>失败终止比敷衍「轻」——模型至少尝试了，不该和逃避行为同等惩罚</td></tr>
+<tr><td>P_deg（退化）</td><td>固定-0.1/-0.2</td><td>-0.02/次，上限-0.20</td><td>每多重复一次工具调用扣0.02，线性累积，给模型「渐进纠偏」信号而非一刀切</td></tr>
+</table>
+<p style="font-size:13px; margin-top:6px;"><b>核心原则：Penalty 要大到让模型改变行为，但不能大到让模型放弃作答。-0.35 约等于 judge 分降 0.87，对于 judge 分在 0.4-0.7 的模型来说足以触发策略改变。</b></p>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试追问 · V2改进</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">CIS的核心优势？ → 规则从多模型共识中归纳，不是出题者主观判断，规则质量更高、覆盖更全面</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">Format为什么从6项减到2项？ → 减少reward组件overlap，降低Hacking可能；保留最关键的两项</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">Penalty为什么不写进Rubric？ → 退化行为用扣分更直接；塞进Rubric反而形成正负混淆</span></div>
+</div>
+</div>
+</div>
+<div class="page-num">16 / 20</div>
+</section>
+<!-- Slide: SFT 评估结果 -->
+<section class="slide">
+<h2>17. SFT 模型评估结果</h2>
+<table>
+<tr><th>模型</th><th>商品规划</th><th>数量要求</th><th>多样性</th><th>思考格式</th><th>卡片XML</th><th>卡片内容</th></tr>
+<tr><td>基座Qwen3-Max（无微调）</td><td>0.278</td><td>-</td><td>0.705</td><td>-</td><td>-</td><td>0.795</td></tr>
+<tr><td>qwen3.5-9b-sft-v1（Dense）</td><td>0.346</td><td>0.411</td><td>0.571</td><td>0.968</td><td>0.968</td><td>0.781</td></tr>
+<tr style="background:#dcfce7"><td><b>qwen3.5-9b-sft-v2（Dense，最终）</b></td><td><b>0.590 ⬆</b></td><td>0.463</td><td>0.642</td><td>1.000</td><td>0.991</td><td>0.736</td></tr>
+<tr><td>qwen3.6-35b-a3b-sft-v1（MoE）</td><td>0.397</td><td>0.411</td><td>0.723</td><td>1.000</td><td>1.000</td><td>0.852</td></tr>
+<tr style="background:#dcfce7"><td><b>qwen3.6-35b-a3b-sft-v2（MoE最终）</b></td><td><b>0.494</b></td><td><b>0.485</b></td><td>0.629</td><td>1.000</td><td>1.000</td><td>0.835</td></tr>
+</table>
+<div class="two-col" style="margin-top:16px; gap:20px;">
+<div>
+<h3>关键观察</h3>
+<ul style="font-size:15px;">
+<li>SFT 是必要的：格式合规率 0→1.000，基座做不到的事 SFT 做到了</li>
+<li>数据版本迭代有效：v1→v2 商品规划 <b>0.346→0.590（+72%）</b></li>
+<li>MoE 格式合规天花板更高（1.000 vs 0.991）</li>
+<li>SFT 之后商品规划仍只有 0.59，需要 RL 进一步提升</li>
+</ul>
+<div class="param-grid" style="grid-template-columns:1fr 1fr; margin-top:10px;">
+<div class="param-card"><div class="pname">SFT 学习率</div><div class="pval">1e-4</div><div class="pwhy">LoRA标准；全参训练用1e-5</div></div>
+<div class="param-card"><div class="pname">LoRA rank</div><div class="pval">r=16</div><div class="pwhy">rank↑表达力↑；r=16效果/效率平衡</div></div>
+</div>
+</div>
+<div class="ibox">
+<div class="ibox-title">🎯 面试追问 · SFT评估</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">9B Dense比35B MoE商品规划分高（0.590 vs 0.494），解释一下？ → 训练数据版本不同；35B v2数据会追上；测的是规划能力而非参数量</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">SFT后卡片内容分反而下降了（0.795→0.736），如何解释？ → LoRA容量限制；格式学习和内容质量有tradeoff，格式合规率1.000是可接受代价</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">SFT之后最大的瓶颈是什么？ → 商品规划0.59天花板受数据质量限制，数量要求只有0.46，需要RL多步推理突破</span></div>
+</div>
+</div>
+<div class="page-num">17 / 20</div>
+</section>
+<!-- Slide: 面试必背 -->
+<section class="slide">
+<h2>18. RL 阶段 · 从模仿到权衡</h2>
+<div class="two-col">
+<div class="card">
+<h3>Agentic RL 轨迹（Trajectory）</h3>
+<p>不再仅依赖"最终回答偏好"，而是对<b>多步调用轨迹</b>整体打奖励。</p>
+<ol>
+<li><b>State</b>：用户 Prompt + 画像 + 记忆</li>
+<li><b>Thought</b>：模型 CoT 内部思考</li>
+<li><b>Action</b>：触发工具及入参</li>
+<li><b>Observation</b>：工具返回真实数据</li>
+<li><b>Final Answer</b>：基于以上的最终回复</li>
+</ol>
+</div>
+<div class="card good">
+<h3>多维 Reward 联合约束</h3>
+<ul>
+<li><b>格式奖励</b>：是否按 JSON/XML 正确发 &lt;tool_call&gt;</li>
+<li><b>执行奖励</b>：工具入参合法？接口调通？</li>
+<li><b>业务奖励</b>：推荐商品是否被点击/加购（隐式反馈）</li>
+</ul>
+<div class="tip" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">RL 让 Agent 从"背答案"→"解问题"</div>
+</div>
+</div>
+<div class="ibox" style="margin-top:12px;">
+<div class="ibox-title">🎯 面试官追问 · RL奖励设计</div>
+<div class="two-col" style="gap:16px;">
+<div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia"><b>三维奖励怎么加权？</b> → 格式奖励:执行奖励:业务奖励 ≈ 3:3:4。格式是前提，业务最终目标权重最高</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia"><b>业务奖励（点击/加购）为什么能作为RL信号？</b> → 离线回放，用历史数据的用户行为作reward，不是实时在线强化</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia"><b>中间步骤奖励权重太高会出什么问题？</b> → 模型会优化"过程形式"，比如无论如何都插Think标签、总调3个工具即使1个够了</span></div>
+</div>
+<div>
+<div style="font-size:13px; font-weight:700; color:#0369a1; margin-bottom:6px;">输入 / 输出 清单（面试官会问）</div>
+<table style="font-size:13px;">
+<tr><th>角色</th><th>内容</th></tr>
+<tr><td>输入</td><td>（State）用户Prompt + Mem0画像 + 记忆层数据</td></tr>
+<tr><td>轨迹</td><td>Thought → tool_call → observation（每步记录）</td></tr>
+<tr><td>输出</td><td>Final Answer + 结构化轨迹文件（喂GRPO用）</td></tr>
+<tr><td>Reward输入</td><td>轨迹 + Rubric评分规则 + 用户行为信号</td></tr>
+</table>
+</div>
+</div>
+</div>
+<div class="page-num">15 / 26</div>
+</section>
+<!-- Slide 14: GRPO -->
+<section class="slide">
+<h2>19. 为什么选 GRPO？</h2>
+<div class="three-col">
+<div class="card bad">
+<h3>❌ PPO</h3>
+<p>需要和 Actor <b>同等规模的 Critic</b>（价值网络）算 baseline。</p>
+<p class="muted">显存爆炸、通信开销大、训练慢。</p>
+</div>
+<div class="card bad">
+<h3>❌ DPO</h3>
+<p>纯离线偏好对齐 `(Prompt, Chosen, Rejected)` 三元组。</p>
+<p class="muted">没有多步轨迹探索能力，不适合 Agent 工具调用。</p>
+</div>
+<div class="card good">
+<h3>✅ GRPO</h3>
+<p>对同一 Prompt 采样 N 个输出构成 <b>Group</b>，用组内平均 Reward 作 baseline。</p>
+<p class="muted">省掉 Critic + 鼓励组内试错探索 + 契合 Agent 场景</p>
+</div>
+</div>
+<h3 style="margin-top:24px">奖励信号迭代 r1（V1）→ r2（V2）→ r3</h3>
+<table>
+<tr><th>版本</th><th>结果奖励（Rubric）</th><th>过程奖励（Format）</th><th>公式结构</th></tr>
+<tr><td><b>r1 = V1</b></td><td>三类场景差异化评分规则</td><td>推理结构 / 工具顺序 / 标签 / UI 卡片溯源</td><td>0.4J + 0.3F1(6项) + 0.3D</td></tr>
+<tr><td><b>r2 = V2</b></td><td>新增多日规划、多样性、数量、交叉评分；新增推荐工具列表</td><td>Format简化为2项；新增 <b>required_tool_list</b>；新增 <b>Penalty栈</b>（P_lazy/P_no_tool/P_fail/P_deg）</td><td><b>0.4J + 0.4F2(2项) + 0.2D − Penalty</b></td></tr>
+<tr><td>r3</td><td>统一 Rubric 规范，整合通用性评估</td><td>困难场景格式奖励权重↑；全面收紧格式校验</td><td>沿用 V2 结构</td></tr>
+</table>
+<div class="two-col" style="gap:16px; margin-top:10px;">
+<div class="img-wrap">
+<img alt="RL 数据生成流程" src="assets/pdf_imgs/rl_data_gen.png" style="max-height:220px;"/>
+<div class="img-cap">60条种子 → 1000条(Query+Rubric) → GRPO训练</div>
+</div>
+<div>
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">GRPO 关键超参数（能说出「为什么」才是真懂）</div>
+<div class="param-grid" style="grid-template-columns:1fr 1fr;">
+<div class="param-card"><div class="pname">Group size N</div><div class="pval">N=8</div><div class="pwhy">N太小(4)→baseline估计不稳定；N太大(32)→显存线性涨+训练后期多样性下降</div></div>
+<div class="param-card"><div class="pname">学习率 lr</div><div class="pval">1e-6</div><div class="pwhy">RL阶段比SFT（1e-4）小100倍；步子迈大→reward震荡；需要稳定收敛</div></div>
+<div class="param-card"><div class="pname">clip ε</div><div class="pval">0.2</div><div class="pwhy">标准值；限制单步策略更新幅度，防过度更新。MoE上需要收紧到0.1</div></div>
+<div class="param-card"><div class="pname">KL系数 β</div><div class="pval">0.01</div><div class="pwhy">过大→模型不敢更新；过小→偏离参考模型引发熵坍缩</div></div>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试官追问 · GRPO选型</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">为什么不用PPO？ → PPO需要同等规模的Critic网络，显存直接翻倍，35B模型上根本跑不动</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">为什么不用DPO？ → DPO是离线偏好对齐(chosen/rejected对)，没有多步轨迹探索能力，不适合Agent工具调用</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">GRPO的baseline怎么来的？ → 同一Prompt采N个输出构成Group，用组内平均Reward作baseline，省掉独立Critic网络</span></div>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+  必考：<b>为什么不用PPO？为什么不用DPO？GRPO的baseline怎么来？</b><br/>
+  PPO：需要同等规模Critic，35B显存翻倍 |
+  DPO：纯离线，无多步轨迹探索，不适合Agent |
+  GRPO baseline：同Prompt采N个输出，组内平均reward作baseline，省掉Critic
+</div>
+<div class="page-num">16 / 26</div>
+</section>
+<!-- Slide NEW: GRPO 完整超参数全解 -->
+<section class="slide">
+<h2>20. GRPO 完整超参数全解 · 每个参数必须说出「为什么不是别的值」</h2>
+<div class="q">这是 2026 年算法面试里深挖频率最高的模块。不只问「是多少」，一定追问「为什么 N=8 而不是 16？lr 为什么比 SFT 小 100 倍？」</div>
+<div class="param-grid" style="grid-template-columns:repeat(3,1fr); margin-top:10px;">
+<div class="param-card">
+<div class="pname">Group Size N</div>
+<div class="pval">N = 8</div>
+<div class="pwhy">
+<b>消融实验数字：</b><br/>
+        N=4：baseline 方差 ±0.28，估计不稳定，收敛慢；<br/>
+        N=8：baseline 方差 ±0.12，收敛步数 80 步；<br/>
+        N=16：方差 ±0.09（边际收益），但单步显存从 18G → 34G，训练速度 -40%；<br/>
+<b>N=8 是方差/显存的拐点，性价比最高。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">学习率 lr</div>
+<div class="pval">1e-6</div>
+<div class="pwhy">
+        比 SFT 的 1e-4 小 <b>100 倍</b>；<br/>
+        测试 lr=1e-5：第一个 episode（50 步）reward 从 0.42 跌到 0.18，策略飞走发散；<br/>
+        测试 lr=5e-7：reward 增速仅 0.002/episode，100 步后还在基线徘徊；<br/>
+<b>RL 阶段策略更新必须保守：一步走错策略崩溃代价极大，SFT 只是标注学习代价小。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname"> clip ε（Dense）</div>
+<div class="pval">ε = 0.2</div>
+<div class="pwhy">
+        GRPO 论文默认值；意义：策略更新比值 π_θ/π_ref 限制在 [0.8, 1.2] 内；<br/>
+        ε=0.3：更新步幅更大，收敛快但不稳，Dense 模型上偶发 reward 震荡；<br/>
+        ε=0.1：更保守，Dense 上收敛时间 +30% 但效果相当；<br/>
+<b>Dense 模型路由固定，0.2 足够稳。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">clip ε（MoE）</div>
+<div class="pval">ε = 0.1</div>
+<div class="pwhy">
+        MoE 动态路由导致同 seq 内 token 激活路径不一致，π_θ/π_ref 方差远大于 Dense；<br/>
+        ε=0.2（同 Dense）：MoE 上 clip 失去约束力（方差超过 clip 范围），reward 震荡 &gt;±0.3；<br/>
+        ε=0.1：每步更新更保守，方差降至 ±0.15，但 MoE 上仍不稳定（需要 GSPO）；<br/>
+<b>Dense 0.2 / MoE 先收紧到 0.1 再换 GSPO 是实验出的最优路径。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">KL 系数 β</div>
+<div class="pval">β = 0.01</div>
+<div class="pwhy">
+        KL 项 = β × KL(π_θ || π_ref)，是软刹车；<br/>
+        β=0.001：100 步后 reward 超出参考模型范围发散，KL 惩罚太弱管不住；<br/>
+        β=0.1：模型几乎不更新，每 100 步 reward 涨幅 &lt;0.01，等于没训练；<br/>
+<b>β=0.01 来自 GRPO 原论文推荐值，让模型有足够探索空间又不飞出去。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">Rollout Temperature</div>
+<div class="pval">0.7</div>
+<div class="pwhy">
+        SFT 时 greedy（T=0）确保格式确定性；<br/>
+        RL 需要 N=8 个不同的输出构成 Group，T=0 会产生 8 个相同输出（Group 无意义）；<br/>
+        T=1.0：探索充分但产生低质量序列噪声；<br/>
+<b>T=0.7 让模型在利用已学知识的同时保留足够多样性。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">max_new_tokens</div>
+<div class="pval">4096</div>
+<div class="pwhy">
+        Tool calling 轨迹（Thought + 多次 tool_call + observation + Final Answer）P99 长度：3,812 tokens；<br/>
+        2048：截断 8% 的样本，reward 计算不完整；<br/>
+        8192：显存翻倍，P99 以外只有 0.2% 的超长样本；<br/>
+<b>4096 覆盖 99%+，是最小够用值。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">RL 数据量</div>
+<div class="pval">1000 条</div>
+<div class="pwhy">
+        来自 60 条种子 → Claude 扩充 → (Query + Rubric) 结构化对；<br/>
+        测试 500 条：100 步后 reward 平台期，提升空间有限；<br/>
+        测试 2000 条：reward 涨幅比 1000 条仅多 +0.03，但 rollout 时间翻倍；<br/>
+<b>1000 条是训练效果/时间的拐点，经多次实验确认。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">RL 训练步数</div>
+<div class="pval">~80-150 步</div>
+<div class="pwhy">
+        SFT+RL：收敛约 80 步（SFT 初始化好，格式已稳）；<br/>
+        Only RL：收敛需 150 步（格式和内容同时学习，互相干扰）；<br/>
+        超过收敛点继续训：Reward Hacking 风险上升（实验 step 182 就踩了）；<br/>
+<b>以 val reward 为准，发现拐点立刻保存 ckpt。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">GSPO clip 范围</div>
+<div class="pval">[1-3e-4, 1+4e-4]</div>
+<div class="pwhy">
+        这比 GRPO 的 [0.8, 1.2] 紧 3 个数量级！为什么？<br/>
+        Sequence 级 ratio = exp(Σ_t log差值)：T=1000 token 时，token 级 ratio=1.001 对应 seq 级 ratio=e^1≈2.7，爆炸；<br/>
+        必须极度收紧：seq 级 ratio 的微小差异已经对应 token 级的大步长；<br/>
+<b>非对称 [3e-4, 4e-4]：允许正向更新略大于负向，防止过度保守导致坍缩。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">健康 clip 比例</div>
+<div class="pval">15% ~ 30%</div>
+<div class="pwhy">
+        clip 比例 = 每 step 中被截断的 token/seq 百分比；<br/>
+        clip 比例 ≈ 0%：策略在 clip 范围内更新，没有约束力，等于没有 clip；<br/>
+        clip 比例 &gt; 50%：每步更新都在被截断，步子太大，会震荡；<br/>
+<b>15-30% 是「有效约束但不过分保守」的健康区间，必须监控这个指标。</b>
+</div>
+</div>
+<div class="param-card">
+<div class="pname">Reward Clip 范围</div>
+<div class="pval">[-2, 2]</div>
+<div class="pwhy">
+        防止极端 reward 值（outlier）主导梯度更新；<br/>
+        无 clip：偶发 reward=5 或 reward=-5 的样本会产生巨大梯度，引发 loss spike；<br/>
+        clip=[-1,1]：太保守，正常高质量样本（reward=1.5）被截断，信号损失；<br/>
+<b>[-2, 2] 覆盖 99.9% 的正常奖励范围，只截断真正的异常值。</b>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+<b>连问必答模板</b>：N=8 为什么不用 16？→ 显存翻倍性价比低，N=8 是拐点。lr 为什么 1e-6？→ RL 策略飞走代价极大，比 SFT 小 100 倍。GSPO clip 为什么那么紧？→ sequence 级比值是 T 个 token 的指数乘积，微小差异被放大，必须极度收紧。
+  </div>
+<div class="page-num">GRPO 超参全解</div>
+</section>
+<!-- Slide 15: GRPO 三大问题 -->
+<section class="slide">
+<h2>21. GRPO 训练 · 三大经典问题</h2>
+<div class="three-col">
+<div class="card bad">
+<h3>① Reward Hacking</h3>
+<p>模型钻 Format 奖励空子，堆砌空标签刷分。卡片 Tag 满分但<b>多样性骤降 0.357</b>、工具数量降 0.11。</p>
+<div style="font-size:13px; color:#991b1b; font-weight:700; margin-top:8px;">🔍 诊断步骤</div>
+<ol style="font-size:13px; padding-left:16px; margin:4px 0;">
+<li>看format分↑但多样性分↓ → Hacking信号</li>
+<li>看工具调用频率骤降 → 模型绕工具刷分</li>
+<li>format分 vs 业务分背离度超过0.3 → 确认</li>
+</ol>
+<div style="font-size:13px; color:#065f46; font-weight:700; margin-top:6px;">✅ 解法（V2 = r2）</div>
+<ul style="font-size:13px; padding-left:16px; margin:4px 0;">
+<li>V2 加多样性 Rubric + required_tool_list + <b>Penalty 栈</b></li>
+<li>V2 公式：Format权重 0.3→<b>0.4</b>，Diversity 0.3→<b>0.2</b></li>
+<li>r3 困难场景权重↑；lr↓ clip收紧到0.1</li>
+</ul>
+</div>
+<div class="card bad">
+<h3>② 熵坍缩 Entropy Collapse</h3>
+<p>模型固化到一种安全套路（每天都推同一爆款），<b>丧失探索</b>。reward不涨也不跌但输出单一。</p>
+<div style="font-size:13px; color:#991b1b; font-weight:700; margin-top:8px;">🔍 与Hacking区分</div>
+<p style="font-size:13px;">Hacking: reward↑但多样性↓<br/>熵坍缩: reward平/↓且KL散度↓极低</p>
+<div style="font-size:13px; color:#065f46; font-weight:700; margin-top:6px;">✅ 解法</div>
+<ul style="font-size:13px; padding-left:16px; margin:4px 0;">
+<li>KL系数β↑（0.01→0.05）</li>
+<li>Reward Clipping 防单侧饱和</li>
+<li>动态Temperature Scaling</li>
+</ul>
+</div>
+<div class="card bad">
+<h3>③ 训推不一致</h3>
+<p>训练 Teacher Forcing vs 线上 vLLM 自回归，Chat Template 差一个空格就<b>断崖下跌</b>。</p>
+<div style="font-size:13px; color:#991b1b; font-weight:700; margin-top:8px;">🔍 诊断</div>
+<p style="font-size:13px;">线下评估分高但线上Judge分低 → 先检查Chat Template是否一致（diff检查）</p>
+<div style="font-size:13px; color:#065f46; font-weight:700; margin-top:6px;">✅ 解法</div>
+<ul style="font-size:13px; padding-left:16px; margin:4px 0;">
+<li>训练Rollout强制用vLLM（同推理引擎）</li>
+<li>CI每次commit自动diff template，必须为0</li>
+<li>Temperature/Top-p训推100%对齐</li>
+</ul>
+</div>
+</div>
+<div class="ibox" style="margin-top:12px;">
+<div class="ibox-title">🎯 面试官追问 · 三大问题</div>
+<div class="two-col" style="gap:12px;">
+<div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">reward一直在涨但推荐结果越来越单一，是哪个问题？ → 先看多样性指标+工具调用频率；format分↑业务分不涨=Hacking；reward平=熵坍缩</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">训推不一致你是怎么发现的？ → 线下评分0.78，上线后Judge打0.61，diff两边Chat Template发现多一个换行符</span></div>
+</div>
+<div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">reward hacking之后你怎么修的？ → 升到V2（=r2）：加多样性Rubric + required_tool_list + Penalty栈（P_lazy=-0.35, P_no_tool=-0.35），Format权重0.3→0.4；同时lr从1e-6降到5e-7，clip从0.2收紧到0.1</span></div>
+<div class="ibox-row"><span class="iq">Q4</span><span class="ia">KL散度惩罚的作用？ → 防止策略偏离参考模型太远；β=0.01时允许适度探索；β太大模型不敢更新=熵坍缩加剧</span></div>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+  必考：<b>Reward Hacking vs 熵坍缩怎么区分？各自怎么修？</b><br/>
+  Hacking：reward↑但多样性↓业务分不涨 → V2（加多样性Rubric+required_tool_list+Penalty栈，Format权重0.3→0.4），降lr收紧clip<br/>
+  熵坍缩：reward平/↓且KL散度↓极低 → KL惩罚系数↑(0.01→0.05)+Reward Clip[-2,2]<br/>
+  训推不一致：线下高线上低 → 先diff ChatTemplate，改用vLLM做rollout
+</div>
+<div class="page-num">17 / 26</div>
+</section>
+<!-- Slide: Reward Hacking 详细案例 -->
+<section class="slide">
+<h2>22. Reward Hacking 真实案例 · 实验组1 Step 182</h2>
+<div class="two-col">
+<div>
+<h3>症状：reward 飙升但业务崩溃</h3>
+<table>
+<tr><th>指标</th><th>训练前</th><th>Step 182</th><th>变化</th></tr>
+<tr><td>商品规划分</td><td>0.346</td><td style="color:#dc2626; font-weight:bold;">0.869</td><td>⬆ 翻倍（看似成功！）</td></tr>
+<tr><td>数量要求分</td><td>0.411</td><td style="color:#dc2626; font-weight:bold;">0.110</td><td>⬇ 暴跌（实际退化！）</td></tr>
+<tr><td>思考格式分</td><td>0.968</td><td>0.919</td><td>略有下降</td></tr>
+</table>
+<div class="card bad" style="margin-top:12px;">
+<h3>根因：模型学会了刷格式奖励</h3>
+<p>模型发现：堆砌格式标签（用途/规格/价格全加上）→ 格式奖励满分</p>
+<p>代价：完全不管数量约束——因为满足数量约束需要真正多步规划，格式 Hacking 代价更低。</p>
+</div>
+</div>
+<div>
+<h3>Reward Hacking 诊断四步骤</h3>
+<ol class="bc-steps">
+<li>看 <b>format 分↑但多样性分↓</b> → Hacking 信号</li>
+<li>看 <b>工具调用频率骤降</b> → 模型绕工具刷分</li>
+<li>看 <b>format 分 vs 业务分背离度 &gt;0.3</b> → 确认 Hacking</li>
+<li><b>人工 case 分析</b>：找具体 Hacking 行为（堆标签/重复推荐/假 Think）</li>
+</ol>
+<h3 style="margin-top:14px;">修复四步（升级到 V2 奖励）</h3>
+<ol style="font-size:15px;">
+<li><b>V2 奖励公式</b>：Format权重 0.3→0.4，Diversity 0.3→0.2；加多样性 Rubric；加 Penalty 栈（P_lazy=-0.35, P_no_tool=-0.35, P_fail=-0.20, P_deg=-0.02/次）</li>
+<li>加 required_tool_list 硬约束——规划必须用比价工具+库存工具</li>
+<li>学习率从 1e-6 降到 5e-7，更新更保守</li>
+<li>clip 从 0.2 收紧到 0.1，防止大步更新重新触发 Hacking</li>
+</ol>
+<div class="hl-must" style="margin-top:12px;">
+        必考：<b>Reward Hacking 是什么？怎么发现？怎么修？</b><br/>
+        发现：reward↑但多样性↓业务分不涨；case分析确认<br/>
+        修复：升到V2奖励（多样性Rubric + required_tool_list + Penalty栈 + Format权重0.3→0.4）+ 降lr + 收紧clip<br/>
+        本质：reward组件设计不全面，模型找到低代价路径刷分
+      </div>
+</div>
+</div>
+<div class="page-num">9 / 22</div>
+</section>
+<!-- Slide: 熵坍缩详细分析 -->
+<section class="slide">
+<h2>23. 熵坍缩 vs Reward Hacking · 如何区分</h2>
+<div class="two-col">
+<div>
+<table>
+<tr><th>诊断维度</th><th>Reward Hacking</th><th>熵坍缩</th></tr>
+<tr><td>业务 reward</td><td>某些分量↑（格式），其他↓（内容）</td><td>整体奖励平或微涨，无显著上升</td></tr>
+<tr><td>输出多样性</td><td>下降（收敛到格式模板）</td><td>极速下降（所有输出趋同）</td></tr>
+<tr><td>KL 散度</td><td>偏高（模型大幅偏离参考策略）</td><td><b>极低（模型冻住，停止更新）</b></td></tr>
+<tr><td>训练曲线</td><td>reward↑但部分指标↓</td><td>reward 平/↓，entropy 趋近 0</td></tr>
+<tr><td>诊断关键</td><td>找哪个 reward 分量在涨/跌</td><td>KL≈0，entropy≈0</td></tr>
+</table>
+<div class="card bad" style="margin-top:12px;">
+<h3>熵坍缩根因：LoRA rank 下降</h3>
+<p>sft-v2-ckpt 的 LoRA rank 从 16 降到 8，策略表达能力受限 → 很快收敛到局部最优 → entropy↓ → KL 正则也失效（软刹车对已冻住的模型无效）。</p>
+</div>
+</div>
+<div>
+<h3>熵坍缩解法</h3>
+<ul style="font-size:15px;">
+<li>LoRA rank 恢复为 16（根本解）</li>
+<li>GSPO 论文推荐 eps 上下界：clip=[1-3e-4, 1+4e-4]（crip ratio 维持 15%~30%）</li>
+<li>KL 系数 β 适度提升（0.01→0.05，更强的正则约束）</li>
+<li>Reward Clipping [-2, 2] 防止单侧饱和</li>
+</ul>
+<div class="card warn" style="margin-top:12px;">
+<h3>必须同时监控三个指标</h3>
+<ul style="font-size:14px;">
+<li><b>entropy</b>：持续下降接近0 → 模式坍塌前兆</li>
+<li><b>distinct-1/2</b>：急剧下降 → 输出趋同</li>
+<li><b>KL 散度</b>：极低 → 模型停止更新（Hacking时KL高！）</li>
+</ul>
+<p class="muted" style="font-size:13px;">靠单一 reward 曲线根本看不出来熵坍缩——必须三指标联看。</p>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试追问 · 熵坍缩</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">reward一直在涨但推荐单一，是哪个问题？ → 先看多样性+KL；format↑业务分不涨=Hacking；reward平+KL极低=熵坍缩</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">KL正则为什么在熵坍缩时失效？ → 软刹车只对还在更新的模型有约束力，模型已经冻住了KL就失去意义</span></div>
+</div>
+</div>
+</div>
+<div class="page-num">10 / 22</div>
+</section>
+<!-- Slide 16: GRPO MoE 不收敛 -->
+<section class="slide">
+<h2>24. GRPO 在 MoE 上不收敛 · 根因</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 220" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#fee2e2" height="100" rx="10" stroke="#dc2626" stroke-width="2" width="220" x="20" y="60"></rect>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="130" y="88">① 路由不稳定</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="130" y="110">每个 token 动态选专家</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="130" y="128">同 seq 内激活路径不一致</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="130" y="146">→ π_θ/π_ref 方差极大</text>
+<rect fill="#fee2e2" height="100" rx="10" stroke="#dc2626" stroke-width="2" width="220" x="260" y="60"></rect>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="370" y="88">② 专家负载不均</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="370" y="110">Reward 稀疏</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="370" y="128">梯度冲击少数热门专家</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="370" y="146">→ 正反馈崩塌</text>
+<rect fill="#fee2e2" height="100" rx="10" stroke="#dc2626" stroke-width="2" width="220" x="500" y="60"></rect>
+<text fill="#991b1b" font-size="14" font-weight="bold" text-anchor="middle" x="610" y="88">③ Clip 失效</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="610" y="110">PPO-clip ε≈0.2</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="610" y="128">token 粒度截断</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="610" y="146">MoE 跨专家方差远超阈值</text>
+<rect fill="#fef3c7" height="100" rx="10" stroke="#f59e0b" stroke-width="3" width="230" x="750" y="60"></rect>
+<text fill="#92400e" font-size="14" font-weight="bold" text-anchor="middle" x="865" y="88">😱 训练表现</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="865" y="110">reward 震荡 &gt; ±0.3</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="865" y="128">entropy 暴跌</text>
+<text fill="#78350f" font-size="11" text-anchor="middle" x="865" y="146">退化到重复输出</text>
+</svg>
+</div>
+<div class="card warn">
+<p><b>结论</b>：GRPO 的 per-token importance ratio + MoE 的动态路由 = 不可调和的数学冲突。<br/>需要新算法：把 importance ratio 的粒度从 token 级提升到 sequence 级。</p>
+</div>
+<div class="img-wrap">
+<img alt="GRPO 训练曲线（震荡不收敛）" src="assets/pdf_imgs/grpo_diverge.png"/>
+<div class="img-cap">图 5-1：GRPO 训练下 35B-A3B 模型 entropy/grad_norm/final_reward/task_reward 曲线 —— reward 大幅震荡且整体不上升，entropy 快速崩塌</div>
+</div>
+<div class="page-num">18 / 26</div>
+</section>
+<!-- Slide 16b: GSPO 原理详解 -->
+<section class="slide">
+<h2>25. GSPO 原理详解 · 把重要性比从 token 级提到 sequence 级</h2>
+<div class="svg-wrap">
+<svg viewbox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+<!-- 左：GRPO token 级 -->
+<text fill="#991b1b" font-size="15" font-weight="bold" text-anchor="middle" x="250" y="28">GRPO · token 级（MoE 上方差爆炸）</text>
+<!-- token 方块 + 各自路由到不同专家 -->
+<g fill="#7f1d1d" font-size="11">
+<rect fill="#fee2e2" height="34" rx="6" stroke="#dc2626" width="60" x="40" y="50"></rect>
+<text text-anchor="middle" x="70" y="72">t₁</text>
+<rect fill="#fee2e2" height="34" rx="6" stroke="#dc2626" width="60" x="120" y="50"></rect>
+<text text-anchor="middle" x="150" y="72">t₂</text>
+<rect fill="#fee2e2" height="34" rx="6" stroke="#dc2626" width="60" x="200" y="50"></rect>
+<text text-anchor="middle" x="230" y="72">t₃</text>
+<rect fill="#fee2e2" height="34" rx="6" stroke="#dc2626" width="60" x="280" y="50"></rect>
+<text text-anchor="middle" x="310" y="72">…tₙ</text>
+</g>
+<!-- 专家层 -->
+<g fill="#475569" font-size="10">
+<rect fill="#e2e8f0" height="28" rx="5" stroke="#94a3b8" width="48" x="40" y="120"></rect><text text-anchor="middle" x="64" y="138">E1</text>
+<rect fill="#e2e8f0" height="28" rx="5" stroke="#94a3b8" width="48" x="100" y="120"></rect><text text-anchor="middle" x="124" y="138">E2</text>
+<rect fill="#e2e8f0" height="28" rx="5" stroke="#94a3b8" width="48" x="160" y="120"></rect><text text-anchor="middle" x="184" y="138">E3</text>
+<rect fill="#e2e8f0" height="28" rx="5" stroke="#94a3b8" width="48" x="220" y="120"></rect><text text-anchor="middle" x="244" y="138">E4</text>
+<rect fill="#e2e8f0" height="28" rx="5" stroke="#94a3b8" width="60" x="280" y="120"></rect><text text-anchor="middle" x="310" y="138">E5…</text>
+</g>
+<!-- 路由连线（交叉，表示同seq内路径不一致） -->
+<g fill="none" opacity="0.8" stroke="#dc2626" stroke-width="1.4">
+<path d="M70 84 L184 120"></path><path d="M150 84 L64 120"></path><path d="M230 84 L244 120"></path><path d="M310 84 L124 120"></path>
+</g>
+<text fill="#991b1b" font-size="12" text-anchor="middle" x="250" y="178">每个 token 独立算 r_t = π_θ(a_t)/π_old(a_t)，路由动态变化</text>
+<rect fill="#fef2f2" height="68" rx="8" stroke="#fca5a5" width="420" x="40" y="195"></rect>
+<text fill="#dc2626" font-size="13" font-weight="bold" text-anchor="middle" x="250" y="218">r_seq = ∏ₜ r_t　（N 个比值连乘）</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="250" y="240">方差随长度指数增长 → Clip 边界形同虚设</text>
+<text fill="#7f1d1d" font-size="11" text-anchor="middle" x="250" y="256">长度偏置：长错样本累积误差大 → 获不成比例高权重</text>
+<!-- 中间箭头 -->
+<text fill="#f59e0b" font-size="30" text-anchor="middle" x="500" y="150">➜</text>
+<!-- 右：GSPO sequence 级 -->
+<text fill="#166534" font-size="15" font-weight="bold" text-anchor="middle" x="760" y="28">GSPO · sequence 级（方差可控）</text>
+<g fill="#166534" font-size="11">
+<rect fill="#dcfce7" height="34" rx="6" stroke="#16a34a" width="60" x="560" y="50"></rect><text text-anchor="middle" x="590" y="72">t₁</text>
+<rect fill="#dcfce7" height="34" rx="6" stroke="#16a34a" width="60" x="640" y="50"></rect><text text-anchor="middle" x="670" y="72">t₂</text>
+<rect fill="#dcfce7" height="34" rx="6" stroke="#16a34a" width="60" x="720" y="50"></rect><text text-anchor="middle" x="750" y="72">t₃</text>
+<rect fill="#dcfce7" height="34" rx="6" stroke="#16a34a" width="60" x="800" y="50"></rect><text text-anchor="middle" x="830" y="72">…tₙ</text>
+</g>
+<!-- 汇聚到一个 log-sum-exp -->
+<g fill="none" stroke="#16a34a" stroke-width="1.4">
+<path d="M590 84 L710 118"></path><path d="M670 84 L710 118"></path><path d="M750 84 L710 118"></path><path d="M830 84 L710 118"></path>
+</g>
+<rect fill="#bbf7d0" height="30" rx="6" stroke="#16a34a" width="220" x="600" y="120"></rect>
+<text fill="#166534" font-size="12" font-weight="bold" text-anchor="middle" x="710" y="140">log-sum-exp 汇总整条序列</text>
+<text fill="#166534" font-size="12" text-anchor="middle" x="710" y="178">整条序列只算一个比值，极端单 token 被平均掉</text>
+<rect fill="#f0fdf4" height="68" rx="8" stroke="#86efac" width="420" x="560" y="195"></rect>
+<text fill="#166534" font-size="13" font-weight="bold" text-anchor="middle" x="770" y="220">r_seq = exp[ Σₜ logπ_θ(a_t) − Σₜ logπ_old(a_t) ]</text>
+<text fill="#166534" font-size="11" text-anchor="middle" x="770" y="242">序列级方差 ≪ token 级 → 梯度均匀分布到各专家</text>
+<text fill="#166534" font-size="11" text-anchor="middle" x="770" y="258">一行开启：actor.importance_sampling_level: sequence</text>
+</svg>
+</div>
+<div class="two-col" style="gap:16px; margin-top:8px;">
+<div>
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">⚠️ clip 参数才是 GSPO 的隐形坑（必背）</div>
+<p style="font-size:13px; margin:4px 0;">AReaL 默认 clip 偏大，在"无 clip 区域"放任 policy gradient，反而更易熵坍缩。正确做法是用 <b>GSPO 论文推荐的 eps 上下界</b>，把裁剪比例稳定在 <b>15%~30%</b>。</p>
+<table style="font-size:12px;">
+<tr><th>clip 设置</th><th>样本利用率</th><th>结果</th></tr>
+<tr><td>eps_clip = 0.1（沿用 Dense）</td><td>≈100%</td><td style="color:#dc2626;">几乎不发生 clip → 很快熵坍缩</td></tr>
+<tr><td><b>eps = [1−3e-4, 1+4e-4]</b>（论文）</td><td><b>≈60%</b></td><td style="color:#166534;"><b>裁剪比例 15~30% → 正常收敛</b></td></tr>
+</table>
+<div class="card warn" style="margin-top:8px;"><p style="font-size:12px;"><b>监控信号</b>：<code>clip_ratio</code> 长期接近 0 = 策略几乎无约束、即将坍缩的红灯。</p></div>
+</div>
+<div>
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">GSPO 原理 · 关键数字</div>
+<div class="param-grid" style="grid-template-columns:1fr 1fr;">
+<div class="param-card" style="background:#fef2f2; border-color:#fca5a5;"><div class="pname" style="color:#dc2626;">GRPO@MoE ckpt</div><div class="pval" style="color:#dc2626;">0 / 3</div><div class="pwhy">三个 ckpt 全部不可用，reward 无上升趋势</div></div>
+<div class="param-card" style="background:#f0fdf4; border-color:#86efac;"><div class="pname" style="color:#166534;">GSPO 商品规划</div><div class="pval" style="color:#166534;">0.666</div><div class="pwhy">格式合规率 1.000</div></div>
+<div class="param-card"><div class="pname">token 级方差</div><div class="pval">指数增长</div><div class="pwhy">∝ 序列长度；序列级则可控</div></div>
+<div class="param-card"><div class="pname">裁剪比例</div><div class="pval">15~30%</div><div class="pwhy">论文 eps 上下界下的健康区间</div></div>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试官追问 · GSPO 原理</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">为什么 token 级在 MoE 上方差爆炸？ → Router 动态路由使同序列不同 token 走不同专家路径，r_t 估计极不稳定，连乘后方差随长度指数增长</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">序列级为什么更稳？ → log-sum-exp 把整条序列汇成一个比值，极端单 token 被平均，方差远低于 token 连乘</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">GSPO 切了就稳了吗？ → 不一定，clip 还要用论文小值；沿用 Dense 的 0.1 几乎不裁剪反而坍缩，正确区间是裁剪比例 15~30%</span></div>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:10px;">
+  原理一句话：<b>GRPO 在 token 级算 r_t 再连乘，MoE 动态路由让方差指数爆炸；GSPO 用 log-sum-exp 在 sequence 级算一个比值，方差被平均下来。</b><br/>
+  落地两件事：① <code>actor.importance_sampling_level: sequence</code>　② clip 用论文 eps 上下界（裁剪比例 15~30%），别沿用 Dense 的大 clip。
+</div>
+<div class="page-num">18+ / 26</div>
+</section>
+<!-- Slide 17: GRPO vs GSPO -->
+<section class="slide">
+<h2>26. GRPO vs GSPO 对比</h2>
+<table>
+<tr><th>维度</th><th>GRPO</th><th>GSPO（改进）</th></tr>
+<tr><td>重要性采样</td><td>Token 级：对每个 token 单独算 π_θ/π_ref</td><td><b>Sequence 级</b>：整条序列 log-prob 求和后取指数比</td></tr>
+<tr><td>Clip 机制</td><td>每个 token 比值独立 clip（ε≈0.2）</td><td><b>sequence 级整体 clip</b>，约束策略更新步长</td></tr>
+<tr><td>Entropy 保持</td><td>Token 更新易致少数路径过拟合，多样性丧失</td><td><b>梯度均匀分布到各专家</b>，多样性保持更好</td></tr>
+<tr><td>适用场景</td><td>Dense 模型稳定</td><td><b>MoE 首选；Dense 亦可，效果相当</b></td></tr>
+</table>
+<h3 style="margin-top:24px">核心公式对比（示意）</h3>
+<div class="code">
+GRPO: clip( <span class="k">∏_t</span> [ π_θ(a_t) / π_ref(a_t) ] ) · A_t   <span class="c">← token 乘积，方差随长度指数增长</span>
+
+GSPO: clip( exp[ <span class="k">Σ_t</span> log π_θ(a_t) − <span class="k">Σ_t</span> log π_ref(a_t) ] ) · A_seq   <span class="c">← 序列整体，方差可控</span>
+</div>
+<div class="two-col" style="gap:16px; margin-top:10px;">
+<div>
+<div class="q" style="margin:0;"><b>35B-A3B 实测对比</b>：GRPO 全部 ckpt 退化 → GSPO 商品规划 0.666，格式合规率 1.000，reward 震荡 &lt; ±0.05。</div>
+<div class="img-wrap" style="margin-top:10px;">
+<img alt="GSPO 训练曲线" src="assets/pdf_imgs/gspo_curves.png" style="max-height:200px;"/>
+<div class="img-cap">切换GSPO后9项指标全部稳定收敛</div>
+</div>
+</div>
+<div>
+<div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:6px;">GRPO vs GSPO 实测数字（必背）</div>
+<div class="param-grid" style="grid-template-columns:1fr 1fr;">
+<div class="param-card" style="background:#fef2f2; border-color:#fca5a5;"><div class="pname" style="color:#dc2626;">GRPO 在MoE上</div><div class="pval" style="color:#dc2626;">0个</div><div class="pwhy">可用ckpt，全部退化到重复输出</div></div>
+<div class="param-card" style="background:#f0fdf4; border-color:#86efac;"><div class="pname" style="color:#166534;">GSPO 商品规划</div><div class="pval" style="color:#166534;">0.666</div><div class="pwhy">格式合规率1.000，reward震荡&lt;±0.05</div></div>
+<div class="param-card"><div class="pname">reward震荡</div><div class="pval">±0.05</div><div class="pwhy">GRPO是±0.3+；GSPO sequence级clip使方差可控</div></div>
+<div class="param-card"><div class="pname">迁移成本</div><div class="pval">低</div><div class="pwhy">AReaL框架开箱即用，不需改源码</div></div>
+</div>
+<div class="ibox" style="margin-top:10px;">
+<div class="ibox-title">🎯 面试官追问 · GSPO</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">GSPO比GRPO好在哪？ → 把importance ratio从token级提到sequence级，MoE动态路由导致的路径不一致在sequence级被平滑掉</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">GSPO在Dense模型上效果怎样？ → 和GRPO相当，但MoE上GSPO有显著优势，Dense用哪个都行</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">GSPO的tradeoff是什么？ → 牺牲了token级细粒度信号；sequence级粒度会掩盖中间步骤内部质量差异，但MoE稳定性问题比这个更紧迫</span></div>
+</div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:12px;">
+  必考杀手锏：<b>GRPO在MoE上为什么不收敛？GSPO怎么解？Tradeoff是什么？</b><br/>
+  根因：MoE动态路由→同seq内激活路径不一致→token级importance ratio方差指数爆炸→Clip失效<br/>
+  GSPO：把importance ratio从token级升到sequence级（log-sum-exp），方差可控<br/>
+  AReaL开启：<code>actor.importance_sampling_level: sequence</code><br/>
+  Tradeoff：牺牲token级细粒度信号，但MoE稳定性比细粒度更紧迫
+</div>
+<div class="page-num">19 / 26</div>
+</section>
+<!-- Slide 18: 训练框架对比 -->
+<section class="slide">
+<h2>27. 训练框架横向对比</h2>
+<table>
+<tr><th>框架</th><th>slime</th><th><b>AReaL ✅</b></th><th>verl</th></tr>
+<tr><td>定位</td><td>高性能 RL 后训练</td><td><b>工业级 RL 后训练</b></td><td>高性能大规模 RL</td></tr>
+<tr><td>LoRA 支持</td><td>/</td><td><b>支持（FSDP backend）</b></td><td>支持（最完整，多后端）</td></tr>
+<tr><td>同步/异步</td><td>同+异（可切换）</td><td><b>同+异（核心设计就是异步）</b></td><td>主要同步 + 实验性异步</td></tr>
+<tr><td>支持算法</td><td>PPO / GRPO / GSPO 等</td><td><b>PPO / GRPO / GSPO 等</b></td><td>PPO / GRPO / GSPO 等</td></tr>
+<tr><td>MoE 模型</td><td>支持超大 MoE 355B+</td><td><b>Qwen-MoE 等</b></td><td>支持超大 MoE 671B</td></tr>
+<tr><td>分布式</td><td>Megatron / SGLang / Ray</td><td><b>FSDP / Megatron / Ray</b></td><td>FSDP / Megatron</td></tr>
+</table>
+<h3 style="margin-top:24px">为什么选 AReaL？</h3>
+<div class="card good">
+<ul>
+<li><b>原生异步</b>：核心设计就是异步，rollout 与训练解耦，吞吐高</li>
+<li><b>LoRA 友好</b>：35B-A3B + LoRA 可在 1+3 卡跑起来</li>
+<li><b>算法全</b>：PPO/GRPO/GSPO 开箱即用，无需自己改源码</li>
+</ul>
+</div>
+<div class="page-num">20 / 26</div>
+</section>
+<!-- Slide: 消融实验 -->
+<section class="slide">
+<h2>28. 消融实验 · SFT+RL vs Only RL + clip 参数影响</h2>
+<div class="two-col" style="gap:20px;">
+<div>
+<h3>SFT+RL vs Only RL</h3>
+<table>
+<tr><th>维度</th><th>SFT+RL</th><th>Only RL</th></tr>
+<tr><td>训练动态</td><td>entropy 先升后降，reward 持续提升</td><td>entropy 整体更高，策略不确定性强</td></tr>
+<tr><td>Reward 水平</td><td>最终 reward 更高（SFT 初始化好）</td><td>绝对值相对偏低，波动更大</td></tr>
+<tr><td>格式合规</td><td>格式指标更早收敛到高位</td><td>格式学习速度较慢</td></tr>
+<tr><td>推荐</td><td><b>生产环境首选，更稳健</b></td><td>基座能力够强时可行，接受更高风险</td></tr>
+</table>
+<div class="card good" style="margin-top:10px;">
+<h3>SFT+RL vs Only RL 完整数字对比</h3>
+<table style="font-size:13px;">
+<tr><th>维度</th><th>SFT+RL（推荐）</th><th>Only RL</th><th>差距</th></tr>
+<tr><td>最终 Reward（平均）</td><td style="color:#065f46; font-weight:bold;">0.748</td><td>0.651</td><td>SFT+RL 高 <b>+14.9%</b></td></tr>
+<tr><td>收敛步数</td><td style="color:#065f46; font-weight:bold;">~80 步</td><td>~150 步</td><td>SFT+RL 快 <b>46%</b></td></tr>
+<tr><td>格式合规率（50步时）</td><td style="color:#065f46; font-weight:bold;">1.000</td><td>0.820</td><td>SFT 格式基础有效</td></tr>
+<tr><td>Reward Hacking 风险</td><td>步 182 触发（但有 V2 修复）</td><td>步 65 触发（格式尚不稳就开始 Hacking）</td><td>SFT+RL 更晚触发</td></tr>
+<tr><td>最大商品规划分</td><td style="color:#065f46; font-weight:bold;">0.869（最佳 ckpt）</td><td>0.782（最佳 ckpt）</td><td>SFT 初始化提升上限</td></tr>
+</table>
+<p style="font-size:13px; margin-top:6px;"><b>核心结论：SFT 不是被 RL 替代的，而是 RL 的起点质量保证。SFT 把格式合规率做到 100%，RL 才能专注于「内容价值权衡」而不是同时学「格式+内容」。</b></p>
+</div>
+<div class="card good" style="margin-top:10px;">
+<p style="font-size:14px;"><b>结论</b>：SFT 阶段建立了格式基础和初始分布，RL 阶段的学习效率更高、收敛更快、最终 reward 更高。直接 Only RL 从基座训练格式和内容同时学，相互干扰。</p>
+</div>
+</div>
+<div>
+<h3>clip 参数对 sft-v2-ckpt 的影响</h3>
+<table style="font-size:14px;">
+<tr><th>实验组</th><th>配置</th><th>结果</th></tr>
+<tr><td>基线（v1ckpt）</td><td>GSPO + eps=0.1</td><td>正常收敛，clip比例约25%</td></tr>
+<tr><td>v2ckpt + gspo</td><td>LoRA rank=8, eps=0.1</td><td>基本不发生clip，快速熵坍缩</td></tr>
+<tr><td>v2ckpt + KL↑</td><td>kl_ctl=0.04</td><td>熵坍缩有所缓解，未根本解决</td></tr>
+<tr style="background:#dcfce7"><td><b>v2ckpt + clip-fix</b></td><td>clip=[1-3e-4,1+4e-4]</td><td><b>clip比例15%~30%，正常收敛</b></td></tr>
+</table>
+<div class="card warn" style="margin-top:10px;">
+<h3>核心结论</h3>
+<p style="font-size:14px;">AReaL 框架 GSPO 算法的 clip ratio 初始值设置偏大，在无 clip 区域约束 policy gradient，更容易坍缩。正确的 clip 参数应参考论文推荐范围（15%~30%）。</p>
+</div>
+<div class="hl-bonus" style="margin-top:10px;">
+<b>加分：训练稳定性的几个先决条件</b><br/>
+        LoRA rank 不能随意降低（rank↓ → 表达力↓ → 坍缩风险↑）<br/>
+        clip 参数要校准（不是照搬默认值）<br/>
+        监控 clip_ratio：长期接近0 = 策略无约束更新的信号
+      </div>
+</div>
+</div>
+<div class="page-num">15 / 22</div>
+</section>
+<!-- Slide 19: RL 实验结果 -->
+<section class="slide">
+<h2>29. RL 模型评估结果（节选）</h2>
+<table>
+<tr><th>实验组</th><th>模型</th><th>商品规划</th><th>数量要求</th><th>通用多样性</th><th>卡片内容</th></tr>
+<tr><td>1</td><td>qwen3.5-9b-sft-v1-1100</td><td>0.346</td><td>0.411</td><td>0.571</td><td>0.781</td></tr>
+<tr style="background:#dcfce7"><td>1</td><td>qwen3.5-9b-rl-v1-182</td><td><b>0.869</b> ⬆</td><td>0.110 ⬇</td><td>-</td><td>0.919 ⬆</td></tr>
+<tr><td>2</td><td>qwen3.5-9b-sft-v2-624</td><td>0.590</td><td>0.463</td><td>0.642</td><td>0.736</td></tr>
+<tr style="background:#dcfce7"><td>2</td><td>qwen3.5-9b-rl-v2-75</td><td><b>0.767</b> ⬆</td><td>0.411</td><td>0.767 ⬆</td><td>0.580</td></tr>
+<tr><td>3</td><td>qwen3.5-9b-sft-v2-2600-lora</td><td>0.596</td><td>0.404</td><td>0.656</td><td>0.727</td></tr>
+<tr style="background:#dcfce7"><td>3</td><td>qwen3.5-9b-rl-v2-58-lora</td><td>0.678 ⬆</td><td>0.419</td><td>0.672</td><td>0.780</td></tr>
+<tr><td>4</td><td>qwen3.6-35b-a3b-sft-v1-303-lora</td><td>0.397</td><td>0.411</td><td>0.723</td><td>0.852</td></tr>
+<tr style="background:#dcfce7"><td>4</td><td>qwen3.6-35b-a3b-rl-v1.2-93-lora</td><td><b>0.689</b> ⬆</td><td>0.463</td><td><b>0.843</b> ⬆</td><td>0.757</td></tr>
+</table>
+<div class="tip">⚠️ <b>注意实验组 1</b>：RL 后规划得分翻倍（0.346 → 0.869），但数量要求暴跌到 0.110——这就是 Reward Hacking 的典型表现。升级到 V2（=r2）奖励后修复：加 required_tool_list、数量 Rubric、Penalty 栈，Format 权重 0.3→0.4。</div>
+<div class="card good">
+<p><b>最终效果</b>：sft-RL-planner(flash) 在 Latency vs Score 散点图位于左上角（4-5s 延迟，score &gt; 0.70），显著优于 deepseek-v5-pro、qwen4-plus 等基线。</p>
+</div>
+<div class="img-wrap">
+<img alt="Latency vs Score 散点图" src="assets/pdf_imgs/latency_vs_score.png"/>
+<div class="img-cap">Latency vs Score 散点图：红框中的 sft-RL-planner(flash) 与 only-RL-planner(flash) 位于左上角（低延迟+高 score），全面优于 kimi-k3、qwen4-plus、deepseek-v5-pro 等基线</div>
+</div>
+<div class="page-num">21 / 26</div>
+</section>
+<!-- Slide 20: 其他踩坑 -->
+<section class="slide">
+<h2>30. 其他工业级踩坑与解法</h2>
+<div class="two-col">
+<div class="card warn">
+<h3>RL 训练稳定性 &amp; 显存瓶颈</h3>
+<p>35B 全参 RL，1+6 卡 batch size 仅 16，效率拉胯。</p>
+<p><b>解法</b>：引入 LoRA，1+3 卡支持更大 Batch；对比性能损耗确认上限。</p>
+</div>
+<div class="card warn">
+<h3>Base 模型质量提升</h3>
+<p>SFT-v1 仅覆盖单一场景，RL 提升空间有限。</p>
+<p><b>解法</b>：SFT 数据更新至 v3（新增数量要求 + 交叉场景）；9B 商品规划 0.346 → 0.590。</p>
+</div>
+<div class="card warn">
+<h3>工具调用数量退化</h3>
+<p>RL 训练加深，模型倾向绕过工具直接生成，权威数据引用下降。</p>
+<p><b>解法</b>：V2（=r2）加 required_tool_list + Penalty 栈；监控各 ckpt 工具调用分布；上更大模型。</p>
+</div>
+<div class="card warn">
+<h3>合规边界</h3>
+<p>导购场景红线：禁夸大功效、禁推荐已下架/侵权商品。</p>
+<p><b>解法</b>：把红线写入 Rubric 强惩罚；加专门 safety Judge。</p>
+</div>
+</div>
+<div class="page-num">22 / 26</div>
+</section>
+<!-- Slide 21: 业务收益 -->
+<section class="slide">
+<h2>31. 业务收益（30 天 A/B 完整版）</h2>
+<div class="three-col">
+<div class="card good">
+<h3>商业指标</h3>
+<div class="kpi good">CVR +12.4%</div>
+<div class="kpi good">AOV +8.7%</div>
+<div class="kpi good">自助解决率 +18.5%</div>
+</div>
+<div class="card">
+<h3>体验指标</h3>
+<div class="kpi">D2 留存 +4.2%</div>
+<div class="kpi">对话轮次 +1.5</div>
+<div class="kpi">首答有效率 +15.3%</div>
+</div>
+<div class="card warn">
+<h3>工程指标</h3>
+<div class="kpi warn">TTFT -350ms</div>
+<div class="kpi warn">Token -28%</div>
+<div class="kpi bad">幻觉率 -22.1%</div>
+</div>
+</div>
+<div class="two-col" style="gap:16px; margin-top:10px;">
+<div>
+<div style="font-size:15px; font-weight:700; margin-bottom:8px;">关键归因（面试必须说得出来）</div>
+<ul style="font-size:15px;">
+<li><b>CVR +12.4%</b> ← 记忆层Mem0画像注入 + Planner多步推荐组合</li>
+<li><b>AOV +8.7%</b> ← Planner把单一需求扩成完整场景（雨伞→通勤组合）</li>
+<li><b>自助解决率 +18.5%</b> ← Hybrid RAG + 工具高可用柔性降级 + RL多约束对齐</li>
+<li><b>幻觉率 -22.1%</b> ← Agentic GRPO学会"找不到合适工具时主动澄清"</li>
+<li><b>TTFT -350ms</b> ← 语义缓存 5ms命中 + 模型路由FAQ走小模型</li>
+</ul>
+<div style="font-size:15px; font-weight:700; margin:12px 0 8px;">后训练上线收益（不能只报业务 A/B）</div>
+<ul style="font-size:15px;">
+<li><b>通用指标</b>：Tool Call 91.8%→96.4%，工具幻觉率 6.8%→2.9%，Grounding 90.6%→95.2%</li>
+<li><b>交互指标</b>：首答有效率 78.4%→82.1%，澄清有效率 63.5%→71.8%，过度追问 8.9%→5.7%</li>
+<li><b>业务增量</b>：CVR 相对 +1.8%，加购率 +1.3%，AOV +0.9%，自助完成率 +2.4%</li>
+<li><b>效率与稳定</b>：TTFT P50 860ms→810ms，reward 震荡 ±0.30→±0.05，可用 ckpt 0/3→2/3</li>
+</ul>
+</div>
+<div class="ibox">
+<div class="ibox-title">🎯 面试官最爱追问的业务数字</div>
+<div class="ibox-row"><span class="iq">Q1</span><span class="ia">CVR提升12.4%是怎么测出来的？ → 30天A/B测试，导购助手DAU约400万，40%流量进实验，两组各约80万用户；对照组不含Mem0画像和Planner，实验组全链路，GMV统计显著性p&lt;0.05</span></div>
+<div class="ibox-row"><span class="iq">Q2</span><span class="ia">幻觉率下降22.1%怎么定义"幻觉"？ → LLM-as-Judge按Rubric打分，推荐了不存在的商品ID、捏造价格、违反忌口均算幻觉</span></div>
+<div class="ibox-row"><span class="iq">Q3</span><span class="ia">这些指标你能归因吗？ → 可以；CVR主要看Mem0/Planner ablation组，TTFT主要看缓存命中率报表，幻觉主要看Judge打分趋势</span></div>
+<div class="ibox-row"><span class="iq">Q4</span><span class="ia">如果复盘，哪个模块ROI最高？ → Planner；AOV+8.7%是最直接的收入贡献，工程复杂度中等，性价比最高</span></div>
+<div class="ibox-row"><span class="iq">Q5</span><span class="ia">后训练上线怎么证明有效？ → 先看通用指标：Tool Call、工具幻觉率、Grounding、TTFT；再看交互指标：首答有效率、澄清有效率；业务指标按后训练增量口径观察，并做 ablation</span></div>
+</div>
+</div>
+<div class="hl-must" style="margin-top:10px;">
+    Q26 必考：<b>工程上怎么判断微调有没有收益？业务数字如何归因？</b><br/>
+    四类指标：①通用指标（Tool Call/工具幻觉/Grounding/TTFT）②交互指标（首答有效率/澄清有效率/过度追问）③业务指标（CVR/加购率/AOV，增量归因）④风险指标（越权率/投诉率）<br/>
+    验证方式：30天AB测试，对照组按模块Ablation，p&lt;0.05显著性。不能只说「感觉好了」。<br/>
+    归因：完整链路收益看 CVR +12.4% / AOV +8.7%；后训练增量重点看工具幻觉 6.8%→2.9%、TTFT P50 860ms→810ms、CVR 相对 +1.8%
+  </div>
+<div class="page-num">23 / 26</div>
+</section>
+<!-- Slide 22: 面试讲故事 -->
+<section class="slide">
+<h2>32. 面试讲故事策略 · STAR + 技术深度</h2>
+<div class="two-col">
+<div class="card">
+<h3>STAR 框架</h3>
+<ul>
+<li><b>S</b>ituation：业务痛点（具体场景 + 数据）</li>
+<li><b>T</b>ask：技术目标（量化指标）</li>
+<li><b>A</b>ction：选型对比（≥3 个方案横向表）+ 落地细节</li>
+<li><b>R</b>esult：上线指标 + <b>反思（下次怎么改）</b></li>
+</ul>
+</div>
+<div class="card good">
+<h3>推荐三个最容易讲清的模块</h3>
+<ol>
+<li><b>Planner 子智能体</b>（动机 + 架构 + JSON 输出，最清晰）</li>
+<li><b>混合 RAG 三层漏斗</b>（指标对照清晰，TTFT 数据漂亮）</li>
+<li><b>GRPO → GSPO 切换</b>（技术深度，公式 + 实验对比，加分项）</li>
+</ol>
+</div>
+</div>
+<h3 style="margin-top:24px">三个杀手锏面试金句</h3>
+<div class="q">"<b>架构（ReAct）给模型自主权，训练（Post-training）给模型专业度。</b>"</div>
+<div class="q">"<b>能在数据层用白盒规则解决的，绝不甩给黑盒 LLM——这是 Token 和幻觉的双降。</b>"</div>
+<div class="q">"<b>GRPO 在 MoE 不收敛的根因是 token 级 importance ratio 和动态路由的数学冲突，GSPO 把粒度升到 sequence 级解决。</b>"</div>
+<div class="page-num">24 / 26</div>
+</section>
+<!-- Slide 面试高频总结 -->
+<section class="slide">
+<h2>33. SFT 与数据飞轮面试必背清单</h2>
+<div class="three-col" style="gap:16px;">
+<div class="hl-must" style="margin-top:0;">
+<b>SFT 数据合成（必答出数字）</b><br/>
+      种子60条 → n=10采样 → 3786条<br/>
+      Rubric为什么0/1：稳定可复现<br/>
+      四道并联检测：任一不过退回<br/>
+      三次失败 → 困难案例库 → Hard Negative
+    </div>
+<div class="hl-must" style="margin-top:0;">
+<b>奖励设计关键公式</b><br/>
+      V1: R = 0.4J + 0.3F1 + 0.3D（无惩罚）<br/>
+      F1: 6项，权重和W=8，F1=sum(wi×ri)/8<br/>
+      V2: R = 0.4J + 0.4F2 + 0.2D - Penalty<br/>
+      F2: 2项（卡片溯源比例 + 必需工具）
+    </div>
+<div class="hl-hot" style="margin-top:0;">
+<b>CIS 与 V1→V2 核心差异</b><br/>
+      V1 Rubric：Query 直出规则（有盲区）<br/>
+      V2 Rubric：多模型共识→CIS诱导规则<br/>
+      CIS三要素：Consensus→Induced→Supervision<br/>
+      V2新增：Penalty栈（4类退化行为扣分）
+    </div>
+</div>
+<div class="hl-bonus" style="margin-top:14px;">
+<b>加分回答模板：「奖励设计」类追问</b><br/>
+    V1公式 → 三路含义 + 权重动机 → V1踩坑（商品规划0.346→0.869但数量要求暴跌0.411→0.110）→ V2如何修复（CIS改Rubric来源 + Format简化 + Penalty补）→ 结论：大道至简，简单核心指标 + 负向惩罚
+  </div>
+<div class="page-num">18 / 20</div>
+</section>
+<!-- Slide: 训练样本导出 -->
+<section class="slide">
+<h2>34. 训练样本导出与质量门禁</h2>
+<div class="two-col" style="gap:16px;">
+<div class="hl-must" style="margin-top:0;">
+<b>一条交互导出三类样本</b><br/>
+      SFT messages：学习高质量导购回答<br/>
+      preference pair：低质回答作为 rejected<br/>
+      RL trajectory：Trace 直接转多步工具轨迹<br/>
+      metadata：scene / tools_used / grounding_pass / reward
+    </div>
+<div class="hl-hot" style="margin-top:0;">
+<b>质量门禁拦截坏样本</b><br/>
+      商品 Grounding：SKU、价格、库存要有证据<br/>
+      工具轨迹：特殊人群和交易必须有必需工具<br/>
+      安全红线：禁“随便吃”“没有禁忌”<br/>
+      交易边界：禁声称已下单、已支付、已发起退款
+    </div>
+</div>
+<div class="hl-bonus" style="margin-top:14px;">
+<b>面试表达</b><br/>
+    数据飞轮不是把线上日志原样丢给训练，而是在 Agent 侧先完成结构化导出和质量门禁。越早拦截坏样本，越能保留 trace、工具结果和失败原因，后训练才可复盘。
+  </div>
+<div class="page-num">训练样本</div>
+</section>
+<!-- Slide: 第二节课结束 -->
+<section class="slide">
+<h2>35. 后训练面试必背清单</h2>
+<div class="three-col" style="gap:16px;">
+<div class="hl-must" style="margin-top:0;">
+<b>SFT 三问（必答出数字）</b><br/>
+      种子60条→n=10采样→3786条总量<br/>
+      Rubric为什么0/1：稳定可复现<br/>
+      四道并联检测：任一不过退回重采<br/>
+      三次失败→困难案例库→Hard Negative
+    </div>
+<div class="hl-must" style="margin-top:0;">
+<b>GRPO 五问（必答出参数）</b><br/>
+      Group Size N=8：N&lt;6不稳/N&gt;16显存涨<br/>
+      lr=1e-6：比SFT（1e-4）小100倍防震荡<br/>
+      clip=0.2（Dense）/ 0.1（MoE）<br/>
+      KL β=0.01：太大→学不动；太小→飞走<br/>
+      GSPO：importance_sampling_level: sequence
+    </div>
+<div class="hl-must" style="margin-top:0;">
+<b>三大问题（必答出诊断步骤）</b><br/>
+      Hacking：format↑但多样性↓业务分不涨<br/>
+      熵坍缩：reward平/↓且KL散度↓极低<br/>
+      训推不一致：线下高线上低→diff ChatTemplate<br/>
+      GSPO实测：0个可用ckpt→0.666商品规划分
+    </div>
+</div>
+<div class="two-col" style="gap:16px; margin-top:14px;">
+<div class="hl-hot" style="margin-top:0;">
+<b>业务数字（每个要说出归因）</b><br/>
+      CVR +12.4% ← Mem0画像+Planner多步<br/>
+      幻觉率 -22.1% ← Agentic GRPO<br/>
+      TTFT -350ms ← 语义缓存+模型路由<br/>
+      自助解决率 +18.5% ← Hybrid RAG+工具高可用<br/>
+      AOV +8.7% ← Planner场景扩展
+    </div>
+<div class="hl-hot" style="margin-top:0;">
+<b>最高频追问答法模板</b><br/>
+      「为什么选X不选Y」→ 说出Y的致命缺陷<br/>
+      「参数为什么这样设」→ 说出反面（设大了/设小了会怎样）<br/>
+      「遇到什么问题」→ 现象+诊断步骤+修复措施+效果数字<br/>
+      「基模越来越强还有必要吗」→ 控行为/控偏好/控成本/控风险
+    </div>
+</div>
+<div class="page-num">面试备查</div>
+</section>
+<!-- Slide: Reward/实验 Reward与实验固化 -->
+<section class="slide">
+<h2>36. Reward 明细与训练实验固化</h2>
+<div class="three-col" style="gap:16px;">
+<div class="hl-must" style="margin-top:0;">
+<b>Reward 九个子项</b><br/>
+      Judge / Relevance / Grounding<br/>
+      Required Tool / Safety / Preference<br/>
+      Clarification / Commerce / Efficiency<br/>
+      总分截断到 [-2, 2]
+    </div>
+<div class="hl-hot" style="margin-top:0;">
+<b>Penalty 诊断</b><br/>
+      quality_gate：门禁失败扣分<br/>
+      duplicate_tools：重复工具扣分<br/>
+      unsafe：安全失败强扣分<br/>
+      目标是定位退化维度，而不是只看总分
+    </div>
+<div class="hl-bonus" style="margin-top:0;">
+<b>实验记录模板</b><br/>
+      数据版本 / Reward版本 / 训练配置<br/>
+      离线评估 / 线上A/B / ablation<br/>
+      上线结论 / 回滚条件 / 下一轮补数据
+    </div>
+</div>
+<div class="page-num">Reward/实验</div>
+</section>
+<!-- Slide: 第三节课结束 -->
+<section class="slide cover">
+<h1>第二节课完成</h1>
+<div class="subtitle">Agent架构 · 后训练全链路 · 面试准备完整</div>
+<div>
+<span class="chip">七层架构</span>
+<span class="chip">Memory</span>
+<span class="chip">Hybrid RAG</span>
+<span class="chip">SFT+RL</span>
+<span class="chip">GSPO</span>
+<span class="chip">业务归因</span>
+</div>
+<div class="meta">三个金句：架构给自主权，训练给专业度。能在数据层解决的不甩给LLM。GSPO把importance ratio升到sequence级。</div>
+</section></div>
+<div class="nav">
+<button onclick="prev()">◀ 上一页</button>
+<span id="indicator" style="background:white; color:#1e293b; padding:6px 14px; border-radius:20px; font-size:14px;">1</span>
+<button onclick="next()">下一页 ▶</button>
+</div>
+<script>
+let idx = 0;
+const slides = document.querySelectorAll('.slide');
+const ind = document.getElementById('indicator');
+function show(i) {
+  slides.forEach(s => s.classList.remove('active'));
+  idx = (i + slides.length) % slides.length;
+  slides[idx].classList.add('active');
+  ind.textContent = (idx + 1) + ' / ' + slides.length;
+  slides[idx].scrollTop = 0;
+}
+function next() { show(idx + 1); }
+function prev() { show(idx - 1); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') next();
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+});
+</script>
+</body>
+</html>

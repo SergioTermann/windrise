@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   extractTurbineId,
   extractFaultCode,
+  extractTurbineModels,
   extractTimeWindow,
   extractOperatingSignals,
   extractSafetySignals,
@@ -24,8 +25,15 @@ test('extractFaultCode 覆盖多种编码格式', () => {
   assert.equal(extractFaultCode('YX0456'), 'YX0456')
   assert.equal(extractFaultCode('故障码 3806'), '3806')
   assert.equal(extractFaultCode('主控报代码 A12-3'), 'A12-3')
+  assert.equal(extractFaultCode('GW82-1500 机型报故障码100'), '100')
   assert.equal(extractFaultCode('叶片 303804 报警'), '303804')
   assert.equal(extractFaultCode('没有编码'), '')
+})
+
+test('extractTurbineModels 识别机型且不把纯故障码当机型', () => {
+  assert.deepEqual(extractTurbineModels('机型 GW82-1500 报故障码100'), ['GW82-1500'])
+  assert.deepEqual(extractTurbineModels('华仪 HW2S2000 303804 报警'), ['HW2S2000'])
+  assert.deepEqual(extractTurbineModels('故障码 303804'), [])
 })
 
 test('extractTimeWindow 识别时间窗，缺省待补充', () => {
@@ -95,6 +103,13 @@ test('buildWindOpsCase 上下文注入风场/机型', () => {
   assert.equal(c.windFarmId, '12')
   assert.equal(c.windFarmName, '示范风场')
   assert.deepEqual(c.models, ['机型X'])
+})
+
+test('buildWindOpsCase 从查询抽取机型并清除风场/机型缺口', () => {
+  const c = buildWindOpsCase('GW82-1500 故障码100 变桨报警')
+  assert.deepEqual(c.models, ['GW82-1500'])
+  assert.equal(c.faultCode, '100')
+  assert.ok(!c.missing.includes('风场/机型'))
 })
 
 test('buildWindOpsCase id 优先用故障码', () => {

@@ -125,8 +125,8 @@ windops/                    Seven-layer wind operations architecture (one direct
                               boundaries, and Planner completeness)
                             + Query rewrite/KPI quality metrics (rewrite status, slot confidence,
                               and gate status)
-                            + SFT/preference/RL sample exporters (structured export only;
-                              no automatic admission to the training pool)
+                            + SFT/preference/RL sample exporters and a review pool
+  training/                 Reviewed datasets, LoRA SFT, DPO, and model export
   tests/                    Seven-layer unit tests + HTTP integration tests (189 tests)
   index.mjs                 Unified entry point for the seven layers
   test-architecture.mjs     Seven-layer architecture snapshot tests
@@ -158,6 +158,10 @@ npm test                     # All seven-layer tests (unit + HTTP integration)
 npm run test:windops-unit    # Seven-layer unit tests only (domain/data/memory/core/tools/models/business/orchestrator)
 npm run test:windops-api     # HTTP end-to-end integration tests only (manages the server lifecycle)
 ```
+
+## WindOps SFT and DPO
+
+WindOps can capture diagnostic turns for expert review and build separate SFT and DPO datasets. The training pipeline runs LoRA SFT, optimizes a second LoRA adapter with DPO against the frozen SFT policy, and exports a merged Hugging Face checkpoint. See the [training guide](windops/training/README.md).
 
 ## Local Model Configuration
 
